@@ -26,6 +26,8 @@
     - [L-Var: Interpreter mit Environments und Statements](lecture/04-lvar/03-environments.md)
     - [L-Var: Integration & Pipeline-Gesamtbild](lecture/04-lvar/04-integration.md)
   - **Sprache L-If: Datentyp Boolean, Vergleiche, Kontrollstrukturen (if/else, while)**
+    - [L-If: Überblick, Syntax und AST](lecture/05-lif/01-lif.md)
+    - [L-If: Typen und Typechecker](lecture/05-lif/02-typechecker.md)
   - **Sprache L-Fun: Funktionen (Definition, Aufruf)**
   - **Sprache L-Class: Klassen (Felder, Methoden, Objekte)**
   - **Sprache L-Inherit: Einfachvererbung und dynamischer Dispatch**
@@ -36,3 +38,4 @@
   - [Blatt 03: L-Int und C-Int (Integer, Addition, Subtraktion)](homework/sheet03-lint.md)
   - [Blatt 04: L-Expr und C-Expr (Multiplikation/Division, Vorrang und ANTLR)](homework/sheet04-lexpr.md)
   - [Blatt 05: L-Var und C-Var (Variablen, State, Scopes)](homework/sheet05-lvar.md)
+  - [Blatt 06: L-If und C-If (Bool, If/Else, Schleifen)](homework/sheet06-lif.md)

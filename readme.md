@@ -42,10 +42,18 @@ In diesem Modul geht es um ein grundlegendes Verständnis für die wichtigsten K
 
 Durchführung der Vorlesung als *Flipped Classroom* (Carsten) bzw. als *reguläre Vorlesung* (BC). **Zugangsdaten Zoom siehe [ILIAS](https://www.hsbi.de/elearning/goto.php/crs/1702066)**.
 
+> [!IMPORTANT]
+>
+> ### Tutorium
+>
+> -   Montag, 14:00 Uhr (online)
+> -   Freitag, 09:45 Uhr (A80)
+> -   Freitag, 11:30 Uhr (A80)
+
 ### Fahrplan
 
 | Monat | Woche vom | Vorlesung (Mo) | Praktikum (Mi) | Edmonton/Minden-Meetings |
-|:--|:--|:----------------------------------------|:----------|:-------------|
+|:--|:--|:--------------------------------------|:--------------|:------------|
 | Oktober | 12.10 | Orga \|\| [Überblick](lecture/00-intro/overview.md) \| [Sprachen](lecture/00-intro/languages.md) \| [Anwendungen](lecture/00-intro/applications.md) | \- |  |
 |  | 19.10. | [Reguläre Sprachen 1](lecture/01-theory/regular1.md) | [B01](homework/sheet01.md) |  |
 |  | 26.10. | [Reguläre Sprachen 2](lecture/01-theory/regular2.md) \|\| [CFG](lecture/01-theory/cfg.md) | [B02](homework/sheet02.md) |  |
@@ -54,8 +62,8 @@ Durchführung der Vorlesung als *Flipped Classroom* (Carsten) bzw. als *regulär
 |  | 16.11. | L-Int (Teil 2): [Lexer](lecture/02-lint/04-lexer.md) \| [RD-Parser](lecture/02-lint/05-rdparser.md) | [B03: C-Int](homework/sheet03-lint.md) |  |
 |  | 23.11. | L-Expr: [Intro L-Expr](lecture/03-lexpr/01-lexpr.md) \| [Vorrang](lecture/03-lexpr/02-precedence.md) \| [ANTLR Grammatik](lecture/03-lexpr/03-antlr-grammar.md) \| [ANTLR Visitor](lecture/03-lexpr/04-antlr-visitor.md) | [B04: C-Expr](homework/sheet04-lexpr.md) |  |
 | Dezember | 30.11. | L-Var: [Intro L-Var](lecture/04-lvar/01-lvar.md) \| [Nameresolver](lecture/04-lvar/02-resolver.md) \| [Environments und Interpreter](lecture/04-lvar/03-environments.md) \| [Gesamtbild](lecture/04-lvar/04-integration.md) | **Station 2** | **Mo, 30.11., 17:00 - 18:00 Uhr (online): Minden Presentations** |
-|  | 07.12. | [L-If](lecture/05-lif/readme.md) | [B05: C-Var](homework/sheet05-lvar.md), C-If | **Mo, 07.12., 17:00 - 18:00 Uhr (online): Edmonton Presentations** |
-|  | 14.12. | [L-Fun](lecture/06-lfun/readme.md) | C-If, C-Fun |  |
+|  | 07.12. | L-If: [Intro L-If](lecture/05-lif/01-lif.md) \| [Typechecker](lecture/05-lif/02-typechecker.md) | [B05: C-Var](homework/sheet05-lvar.md), [B06: C-If](homework/sheet06-lif.md) | **Mo, 07.12., 17:00 - 18:00 Uhr (online): Edmonton Presentations** |
+|  | 14.12. | [L-Fun](lecture/06-lfun/readme.md) | [B06: C-If](homework/sheet06-lif.md), C-Fun |  |
 |  | *21.12.* | **Weihnachtspause** | \- |  |
 |  | *28.12.* | **Weihnachtspause** | \- |  |
 | Januar | 04.01. | [L-Class](lecture/07-lclass/readme.md) | **Station 3** |  |
@@ -149,4 +157,4 @@ Wir freuen uns, auch in diesem Semester wieder drei gemeinsame Sitzungen für be
 
 Unless otherwise noted, [this work](https://github.com/Compiler-CampusMinden/CB-Vorlesung-Bachelor) by [BC George](https://github.com/bcg7), [Carsten Gips](https://github.com/cagix) and [contributors](https://github.com/Compiler-CampusMinden/CB-Vorlesung-Bachelor/graphs/contributors) is licensed under [CC BY-SA 4.0](https://github.com/Compiler-CampusMinden/CB-Vorlesung-Bachelor/blob/master/LICENSE.md). See the [credits](https://github.com/Compiler-CampusMinden/CB-Vorlesung-Bachelor/blob/master/CREDITS.md) for a detailed list of contributing projects.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 7929bef 2026-12-01 unify spelling: use Nameresolver everywhere<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 37c39ef 2026-12-02 orga: add extra tutorium<br></sub></sup></p></blockquote>

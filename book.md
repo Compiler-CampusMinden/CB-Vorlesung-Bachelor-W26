@@ -46,10 +46,18 @@ In diesem Modul geht es um ein grundlegendes Verständnis für die wichtigsten K
 
 Durchführung der Vorlesung als *Flipped Classroom* (Carsten) bzw. als *reguläre Vorlesung* (BC). **Zugangsdaten Zoom siehe [ILIAS](https://www.hsbi.de/elearning/goto.php/crs/1702066)**.
 
+> [!IMPORTANT]
+>
+> #### Tutorium
+>
+> -   Montag, 14:00 Uhr (online)
+> -   Freitag, 09:45 Uhr (A80)
+> -   Freitag, 11:30 Uhr (A80)
+
 #### Fahrplan
 
 | Monat | Woche vom | Vorlesung (Mo) | Praktikum (Mi) | Edmonton/Minden-Meetings |
-|:---|:---|:--------------------------------------|:-----------|:-------------|
+|:---|:---|:------------------------------------|:--------------|:------------|
 | Oktober | 12.10 | Orga \|\| [Überblick](#id-1df70a478502c95d7f7d1fa78f328a16640b3907) \| [Sprachen](#id-55cceb8d95eb4d3a67a6a18eb0e778b5695106a3) \| [Anwendungen](#id-315c4a6ad46ecd3cdd06bff39540497383b62904) | \- |  |
 |  | 19.10. | [Reguläre Sprachen 1](#id-cb0be27b07154b726b38212279070d854085a4f8) | [B01](#id-6f673c2e093cdfc53b1f78baef11fd06cc8aa415) |  |
 |  | 26.10. | [Reguläre Sprachen 2](#id-e6527ca4572a4752c431b91119c87d78fa032789) \|\| [CFG](#id-7c0e930dad216729eeb1545678306ab9f0d6a57b) | [B02](#id-0db349230022c35e045dc3b052a4faea50fe5f40) |  |
@@ -58,8 +66,8 @@ Durchführung der Vorlesung als *Flipped Classroom* (Carsten) bzw. als *regulär
 |  | 16.11. | L-Int (Teil 2): [Lexer](#id-ace9fbbfab20407167957763e345b4cb8130dc1b) \| [RD-Parser](#id-ebe1e096694731fb5532fdd9572b900a699e7eaf) | [B03: C-Int](#id-c6885788e4bb28c92d66417730e18408254766a3) |  |
 |  | 23.11. | L-Expr: [Intro L-Expr](#id-9fb6f7eb249b8f4638db93995fb9ed91174500e2) \| [Vorrang](#id-3b77e4be5a2314d1b8ca4913379e49498c040ad0) \| [ANTLR Grammatik](#id-2e5ecf5bc552fd7f2cdf3903747b45e30328286a) \| [ANTLR Visitor](#id-f47140a0e1424b798887e57fe5e33325a47a4010) | [B04: C-Expr](#id-0f8d2eb5b0660d6fee0e550d3ec7fd7710efc45f) |  |
 | Dezember | 30.11. | L-Var: [Intro L-Var](#id-8007b683876fb3de06cd40faef7a5473c054bd93) \| [Nameresolver](#id-9654002d37c46a4a096ab46b015056812e7cdfd4) \| [Environments und Interpreter](#id-6fbe930997449265a9d599ec2ac6a27c02d3a9d8) \| [Gesamtbild](#id-66f5b6de521db28f066c73c170b61741af8a0710) | **Station 2** | **Mo, 30.11., 17:00 - 18:00 Uhr (online): Minden Presentations** |
-|  | 07.12. | [L-If](#id-51bc1e52157fd6e296d145056356183c5f0620e5) | [B05: C-Var](#id-98118cc81d6a530ca49ad4f799cdefcae735a708), C-If | **Mo, 07.12., 17:00 - 18:00 Uhr (online): Edmonton Presentations** |
-|  | 14.12. | [L-Fun](#id-d5e1d626434b082efe6661d1c3dbae47343aaa38) | C-If, C-Fun |  |
+|  | 07.12. | L-If: [Intro L-If](#id-9eafa3f505cf41b64d23b75ef71eef7e2494b651) \| [Typechecker](#id-07438d629c3bc124985685b869a1bcab14bfac3d) | [B05: C-Var](#id-98118cc81d6a530ca49ad4f799cdefcae735a708), [B06: C-If](#id-a5500f88117058f00686dab12ad71c93a04aec4a) | **Mo, 07.12., 17:00 - 18:00 Uhr (online): Edmonton Presentations** |
+|  | 14.12. | [L-Fun](#id-d5e1d626434b082efe6661d1c3dbae47343aaa38) | [B06: C-If](#id-a5500f88117058f00686dab12ad71c93a04aec4a), C-Fun |  |
 |  | *21.12.* | **Weihnachtspause** | \- |  |
 |  | *28.12.* | **Weihnachtspause** | \- |  |
 | Januar | 04.01. | [L-Class](#id-883bc38559a6155ddb7626d1df4fa119f5b21780) | **Station 3** |  |
@@ -6853,6 +6861,912 @@ Das folgende Muster wird uns in L-If, L-Fun, L-Class usw. begleiten:
 -   ResolverLIf, TypeCheckerLIf, InterpreterLIf
 -   Nano-Pass mit Desugaring: for, +=, ... (??)
 
+<a id="id-9eafa3f505cf41b64d23b75ef71eef7e2494b651"></a>
+
+#### L-If: Überblick, Syntax und AST
+
+> [!IMPORTANT]
+>
+> <details open>
+> <summary><strong>🎯 TL;DR</strong></summary>
+>
+> L-If erweitert Lispy um boolesche Werte, Vergleiche, Verzweigungen und die Schleife `times`.
+>
+> Die Literale `true` und `false` sind Ausdrücke des Typs `bool`. Vergleichsausdrücke wie `<`, `>`, `==` und `!=` liefern ebenfalls boolesche Werte.
+>
+> Die Anweisungen `if` und `times` sind Statements und liefern selbst keinen Wert. Ein `if` kann einen optionalen `else`-Zweig haben; im AST werden beide Zweige als `BlockStmt` repräsentiert, wobei ein fehlender `else`-Zweig zu einem leeren Block wird.
+>
+> In der gezeigten Interpretersemantik gelten boolesche Werte direkt als wahr oder falsch; Integerwerte gelten genau dann als falsch, wenn sie `0` sind (*Truthiness*). `times` wertet zunächst die Anzahl der Durchläufe aus und bindet in jedem Durchlauf eine neue Zählvariable vom Typ `int`. Jeder Durchlauf erhält ein eigenes lokales Environment für den Schleifenrumpf. Die neuen Sprachkonstrukte erfordern passende Erweiterungen der konkreten und abstrakten Syntax sowie der AST-Klassen. AST-Builder, Nameresolver und Interpreter können von den Implementierungen der vorherigen Sprachstufe erben und um die neuen Fälle ergänzt werden. Ausblick: In der nächsten Einheit wird ein Typechecker als neuer Baustein zwischen Nameresolver und Interpreter zusätzlich prüfen, ob Ausdrücke an den jeweiligen Stellen die erwarteten Typen besitzen.
+>
+> </details>
+
+##### L-If: Boolesche Werte und Vergleiche
+
+Bisher kennen wir in Lispy nur einfache arithmetische Ausdrücke und (seit L-Var) Variablen und Scopes. Mit L-If kommen nun weitere nützliche Features hinzu: Wir führen boolesche Werte (`true`, `false`) ein und können Ausdrücke vergleichen. Zusätzlich führen wir Kontrollstrukturen wie Verzweigung mit `if`/`else` und Schleifen mit `times` ein.
+
+``` clojure
+(def x : int 10)
+
+(< 4 (+ 2 x))       ;; true
+(== 4 (+ 2 x))      ;; false
+(== 10 x)           ;; true
+
+(def y : bool true)
+y                   ;; true
+
+(== y true)         ;; true
+(< y true)          ;; error (Type Checker)
+(== y x)            ;; error (Type Checker)
+```
+
+Die Vergleiche `<` und `>` sind nur für Integerwerte definiert, während die Operanden `==` und `!=` jeweils zwei Operanden desselben Typs akzeptieren, hier also zwei `int`- oder zwei `bool`-Werte. Das Ergebnis ist jeweils `bool`.
+
+##### L-If: Kontrollstrukturen: Verzweigung und Schleifen
+
+Da wir nun boolesche Werte haben, können wir auch Verzweigungen wie `if`/`else` einbauen:
+
+``` clojure
+(def x : int 10)
+
+(if (< 1 x) 1 (else 2))     ;; 1
+
+(if x 1 (else 2))           ;; 1
+(if 0 1 (else 2))           ;; 2
+```
+
+Die Form ist `(if cond ifbranch (else elsebranch))`. Dabei ist der `else`-Zweig optional.
+
+> [!IMPORTANT]
+>
+> ###### Truthiness
+>
+> Die Bedingung `cond` **kann** in Lispy ein **boolescher Ausdruck** sein. Aber auch andere Werte (wir kennen im Moment nur Integer und Booleans) können wie in der Programmiersprache C als "*truthy*" ausgewertet werden: In C können Integerwerte in booleschen Kontexten verwendet werden; dabei gilt `0` als falsch, jeder andere Wert als wahr. Lispy übernimmt diese Truthiness-Regel für Integerwerte.
+>
+> Unsere Typregeln erlauben für `if` sowohl `bool`- als auch `int`-Bedingungen. Der Interpreter wertet `bool` direkt aus und behandelt `0` als falsch sowie andere Integerwerte als wahr.
+
+Auch Schleifen sind mit `times` möglich:
+
+``` clojure
+(times 3 (i) (print i))     ;; 0 1 2
+```
+
+Der Ausdruck hinter `times` gibt an, wie oft die Schleife durchlaufen werden soll. Die Auswertung des Ausdrucks muss entsprechend einen Integerwert ergeben. Danach folgt ein Variablenname, über den man in den nachfolgenden Statements der Schleife auf den Zählindex zugreifen kann. Für die Zählvariable wird kein Typ angegeben; sie hat implizit den Typ `int`.
+
+> [!TIP]
+>
+> Wenn der Zählerausdruck zu einer negativen Zahl oder 0 evaluiert, dann wird die Schleife nicht vom Interpreter ausgeführt.
+
+> [!TIP]
+>
+> Im Beispiel wurde zur Demonstration die im Lispy-Interpreter **eingebaute Funktion** `print()` genutzt. Wir werden in L-Fun die Konzepte von Funktionen und eingebauten ("nativen") Funktionen kennenlernen.
+
+> [!IMPORTANT]
+>
+> Variablen sind in Lispy unveränderlich gebunden, d.h. es gibt keine Zuweisung und der Wert von Variablen kann nicht verändert werden. Damit lassen sich die klassischen Schleifenkonstrukte wie `for` und `while` zwar prinzipiell darstellen, aber so richtig sinnvoll sind sie nicht, da beide Kontrollstrukturen auf veränderbaren Variablen basieren. D.h. unsere `while`-Schleife könnte zwar die Bedingung abfragen, aber da wir die eingesetzte Variable nicht mehr ändern können, würde diese Schleife entweder nie (Bedingung ist falsch) oder "ewig" (Bedingung ist wahr) laufen ...
+>
+> Wir werden in L-Fun sehen, wie wir klassische `for`- und `while`-Schleifen mit Hilfe rekursiver Funktionen modellieren können.
+>
+> In **Mini-C++** sind Variablen **mutable**. Hier machen die klassischen `for`- und `while`-Schleifen wieder mehr Sinn, weshalb wir diese dort einbauen. Zudem werden wir `for`-Schleifen nach dem Parsen in `while`-Schleifen im AST umbauen, so dass der Interpreter gar keine `for`-Schleifen kennen muss. Das ist ein Beispiel für **Desugaring** (Auflösen von syntaktischem "Zucker").
+
+##### L-If: Konkrete Syntax
+
+Wie immer ergänzen wir die bisherige konkrete Syntax mit den neuen Regeln:
+
+``` ebnf
+eform ::= '(' '+' eform eform+ ')' | '(' '-' eform eform+ ')' | INT
+INT   ::= [0-9]+
+---
+eform ::= '(' '*' eform eform+ ')' | '(' '/' eform eform+ ')' | '(' '-' eform ')'
+---
+eform ::= ID
+sform ::= eform
+        | '(' 'def' ID ':' type eform? ')'
+        | '(' 'let' '(' ltBdg* ')' sform+ ')'
+ltBdg ::= '(' ID ':' type eform? ')'
+type  ::= 'int'
+ID    ::= [a-zA-Z][a-zA-Z_0-9]*
+---
+
+eform ::= 'true' | 'false'
+eform ::= '(' '<' eform eform ')' | '(' '>' eform eform ')'
+        | '(' '==' eform eform ')' | '(' '!=' eform eform ')'
+sform ::= '(' 'if' eform sform+ elseb? ')'
+        | '(' 'times' eform '(' ID ')'  sform+ ')'
+elseb ::= '(' 'else' sform+ ')'
+type  ::= 'bool'
+
+lif   ::= sform* EOF
+```
+
+Wir führen hier den Typ `bool` ein. Als Werte erlauben wir die Literale `true` und `false`, die für sich bereits Expressions (`eform`) sind. Darüber hinaus gibt es neue Expressions, um zwei Ausdrücke auf größer/kleiner und Gleichheit vergleichen zu können.
+
+Die Schleife mit `times` und die Verzweigung mit `if`/`else` sind in Lispy Statements, d.h. sie ergeben jeweils keinen Wert. Es gibt Sprachen, wo beispielsweise `if` wie eine Expression genutzt werden kann.
+
+> [!TIP]
+>
+> **Hinweis**: Aus der konkreten Syntax kann man wieder die ANTLR-Grammatik ableiten bzw. ergänzen.
+
+##### L-If: Abstrakte Syntax
+
+Wir hatten in der konkreten Syntax für L-If neue Expressions für Vergleiche und die Boolean-Literale sowie zwei neue Statements eingeführt. Diese müssen wir in der abstrakten Syntax berücksichtigen:
+
+``` ebnf
+Expr = IntLiteral(Int) | AddExpr(Expr, Expr) | SubExpr(Expr, Expr)
+---
+Expr = MulExpr(Expr, Expr) | DivExpr(Expr, Expr)
+---
+Expr = VarExpr(String)
+Stmt = ExprStmt(Expr) | VarDecl(String, Type, Expr?) | BlockStmt([Stmt])
+Type = IntType
+---
+
+Expr = BoolLiteral(Bool) | LessThanExpr(Expr, Expr) | GreaterThanExpr(Expr, Expr)
+     | EqualsExpr(Expr, Expr) | NotEqualsExpr(Expr, Expr)
+Stmt = IfStmt(Expr, BlockStmt, BlockStmt) | TimesStmt(Expr, String, [Stmt])
+Type = BoolType
+
+Lif  = [Stmt]
+```
+
+> [!TIP]
+>
+> ###### Designentscheidung
+>
+> Der AST-Knoten für ein `if`-Statement muss drei Dinge repräsentieren: die Bedingung, die Statements für den `then`-Zweig, und die Statements für den `else`-Zweig. Für die beiden Zweige eignet sich jeweils ein `BlockStmt`, da die jeweiligen Statements in einem lokalen Scope ausgeführt werden sollen. Das `BlockStmt` erzeugt im Resolver und Interpreter jeweils einen neuen lokalen Scope beziehungsweise ein neues Environment.
+>
+> Der `else`-Zweig im `if` ist in der konkreten Grammatik optional.
+>
+> Wir könnten das entsprechend mit einem `Optional<BlockStmt>` in der API berücksichtigen für den `else`-Zweig. Allerdings zieht das dann in den nachfolgenden Bausteinen eine entsprechende Sonderbehandlung nach sich (vgl. den Umgang mit dem optionalen Initialisierungsausdruck für `VarDecl`).
+>
+> Wir können einen abwesenden `else`-Zweig aber auch einfach über ein `BlockStmt` mit einer leeren Liste repräsentieren. Wenn der `else`-Zweig vorhanden ist, dann ist die Liste des `BlockStmt` mit den Statements im `else`-Zweig befüllt. Damit brauchen wir keine Sonderbehandlung ...
+
+> [!TIP]
+>
+> **Hinweis**: Daraus leiten wir wieder Klassen für den AST ab und ergänzen die bisherigen Klassen.
+
+##### L-If: AST-Builder ableiten und ergänzen
+
+Der AST-Builder für L-If wird wie gewohnt vom AST-Builder der Vorstufe (hier L-Var) abgeleitet. Damit erben wir alle bisherigen Fähigkeiten und brauchen nur noch die neuen Funktionen ergänzen. Nachfolgend ist ein Teil der `visitXYZ()`-Methoden exemplarisch dargestellt:
+
+``` java
+public class LispyAstBuilderLif extends LispyAstBuilderLvar {
+
+    @Override
+    public List<Stmt> visitLif(LifContext ctx) {
+        return ctx.sform().stream().map(this::visit).map(Stmt.class::cast).toList();
+    }
+
+    @Override
+    public Expr visitNotEqualsExpr(NotEqualsExprContext ctx) {
+        Expr left = asExpr(visit(ctx.eform(0)));
+        Expr right = asExpr(visit(ctx.eform(1)));
+        return new NotEqualsExpr(left, right);
+    }
+
+    @Override
+    public Stmt visitIfStmt(IfStmtContext ctx) {
+        Expr cond = asExpr(visit(ctx.eform()));
+
+        var thenStmts = ctx.thenBranch().sform().stream().map(this::visit).map(this::asStmt).toList();
+        var thenBlock = new BlockStmt(thenStmts);
+
+        var elseBlock = new BlockStmt(List.of());
+        if (ctx.elseBranch() != null) {
+            var elseStmts = ctx.elseBranch().sform().stream().map(this::visit).map(this::asStmt).toList();
+            elseBlock = new BlockStmt(elseStmts);
+        }
+
+        return new IfStmt(cond, thenBlock, elseBlock);
+    }
+
+    // ...
+}
+```
+
+Für den Vergleich auf Ungleichheit hatten wir die Regel in der konkreten Syntax:
+
+``` ebnf
+'(' '!=' eform eform ')'
+```
+
+In der `visitNotEqualsExpr()`-Methode haben wir also über das Kontextobjekt Zugriff auf beide `eform`-Ausdrücke, d.h. der Zugriff über `ctx.eform()` liefert uns eine Liste mit beiden Ausdrücken. Wir müssen jeden Ausdruck einmal besuchen, damit wir aus dem Parsetree hier einen AST bekommen und fügen das dann in unserer neuen `NotEqualsExpr` zusammen.
+
+Für das `if`-Statement hatten wir einen Ausdruck für die Bedingung und immer einen "then-Branch", der `else`-Zweig ist optional. Deshalb besuchen wir den Ausdruck für die Bedingung und ebenso die Statements im "then-Branch". Letztere fassen wir zu einem `BlockStmt`-Knoten im AST zusammen. Falls wir einen `else`-Zweig haben, wiederholen wir das Vorgehen vom "then-Branch"; anderenfalls legen wir einen `BlockStmt`-Knoten mit einer leeren Liste von Statements an. So ersparen wir uns in den nachfolgenden Bausteinen die Sonderbehandlung.
+
+##### L-If: Nameresolver ableiten und ergänzen
+
+Wir leiten den Nameresolver von der vorigen Sprachstufe L-Var ab und ergänzen die neuen Fälle (Auswahl):
+
+``` java
+public class NameResolverLif extends NameResolverLvar {
+    @Override
+    protected void resolve(Stmt stmt) {
+        sema.symbols.put(stmt, scope);
+
+        switch (stmt) {
+            case IfStmt(var cond, var thenbranch, var elsebranch) -> {
+                resolve(cond);
+                resolve(thenbranch);
+                resolve(elsebranch);
+            }
+            // ...
+            default -> super.resolve(stmt);
+        }
+    }
+    @Override
+    protected void resolve(Expr expr) {
+        switch (expr) {
+            case BoolLiteral _ -> {} // nothing to do
+            case LessThanExpr(var l, var r) -> List.of(l, r).forEach(this::resolve);
+            // ...
+            default -> super.resolve(expr);
+        }
+    }
+}
+```
+
+Die neuen Statements müssen in `resolve(Stmt)` eingebaut werden, die neuen Expression in `resolve(Expr)`. Im Beispiel oben sind nur einige der neuen Elemente gezeigt.
+
+Im Nameresolver prüfen wir, ob wir Namen kennen (bzw. "sehen können") und berechnen die Sprungtiefe in den Scopes/Environments. Entsprechend müssen wir beispielsweise beim `IfStmt` die Bedingung prüfen und auch für alle Statements in den beiden Branches rekursiv `resolve()` aufrufen. Analog rufen wir bei `LessThanExpr` für beide Kindbäume einmal `resolve()` auf und lösen die gegebenenfalls vorhandenen Namen rekursiv auf.
+
+Für alle anderen Fälle rufen wir einfach das geerbte Verhalten der Superklasse mit `super.resolve()` auf.
+
+##### L-If: Interpreter ableiten und ergänzen
+
+Wir haben einen neuen Typ für boolesche Werte eingeführt. Entsprechend muss auch der Interpreter zur Laufzeit ein neues `Value` kennenlernen:
+
+``` java
+record BoolVal(boolean v) implements Value {}
+```
+
+Den Interpreter leiten wir wie gewohnt vom Baustein der Vorstufe L-Var ab und überschreiben die relevanten Methoden: `exec()` und `eval()`. Für den neuen booleschen Wert brauchen wir auch einen Defaultwert, den wir in `defaultFor()` definieren.
+
+Für jedes neue Statement im AST müssen wir einen weiteren Zweig in `exec()` einbauen, und für jede neue Expression müssen wir einen Fall in `eval()` ergänzen.
+
+``` java
+public class InterpreterLif extends InterpreterLvar {
+    @Override
+    protected void exec(Stmt stmt) {
+        switch (stmt) {
+            // ...
+            default -> super.exec(stmt);
+        }
+    }
+    @Override
+    protected Value eval(Expr expr) {
+        return switch (expr) {
+            // ...
+            default -> super.eval(expr);
+        };
+    }
+
+    @Override
+    protected Value defaultFor(Type t) {
+        if (t == BOOL) return new BoolVal(false);
+        return super.defaultFor(t);
+    }
+}
+```
+
+##### L-If: Interpretation der Verzweigung
+
+Das `IfStmt` soll nun im Interpreter ausgeführt werden.
+
+``` java
+    case IfStmt(var cond, var thenbranch, var elsebranch) ->
+        exec(isTruthy(eval(cond)) ? thenbranch : elsebranch);
+```
+
+Dazu werten wir zuerst mit `eval()` die Bedingung aus. Dabei akzeptieren wir alle Werte und müssen sie noch in einen Wahrheitswert umwandeln. In Anlehnung an C gilt:
+
+-   `true` ist wahr
+-   `false` ist falsch
+-   `0` ist falsch
+-   andere Integerwerte als `0` sind wahr
+
+Wir können also die booleschen Werte direkt nutzen, und Integerwerte vergleichen wir einfach auf ungleich `0`.
+
+Alle anderen Werte gelten als "wahr" - noch kennt unsere `Value`-Hierarchie nur `IntVal` und `BoolVal`. In L-Class kommen hier Klassenwerte hinzu, die wir als "wahr" bewerten im booleschen Kontext.
+
+Damit können wir entscheiden, welchen der beiden Zweige wir betreten: Wenn die Bedingung wahr ist, dann den `thenBranch`, sonst den `elseBranch`. Erinnerung: Der `elseBranch` ist selbst ein `BlockStmt`-Knoten im AST, der gegebenenfalls eine leere Liste mit Statements enthält - die Behandlung des optionalen `else` ist auf diesem Weg transparent und ohne Sonderbehandlung möglich.
+
+``` java
+protected boolean isTruthy(Value v) {
+    return switch (v) {
+        case IntVal val -> val.v() != 0;
+        case BoolVal val -> val.v();
+        default -> true;
+    };
+}
+```
+
+> [!TIP]
+>
+> Diese Designentscheidung könnte man natürlich auch anders treffen und fordern, dass die Bedingung im `IfStmt` **immer** zu einem booleschen Wert evaluiert. Das müsste dann der Typchecker entsprechend prüfen.
+
+##### L-If: Interpretation von Schleifen
+
+``` java
+    case TimesStmt(var count, var index, var body) -> {
+        int steps = asInt(eval(count));
+
+        for (int i = 0; i < steps; i++) {
+            env = new Env(env);
+            env.define(index, new IntVal(i));
+            body.forEach(this::exec);
+            env = env.parent();
+        }
+    }
+```
+
+Schleifen drücken wir in L-If mit `times` aus. Den Ausdruck für den Zähler müssen wir evaluieren, und hier muss der Typechecker prüfen, dass der Ausdruck tatsächlich einen Integerwert ergibt. Wenn der Zähler zu einem Wert kleiner oder gleich `0` evaluiert wird, dann findet kein Schleifendurchlauf statt - das ist die Semantik der verwendeten `for`-Schleife in der Hostsprache.
+
+Da wir keine Zuweisung haben, legen wir in jedem Schritt ein neues lokales Environment an und binden darin eine neue Zählervariable mit dem aktuellen Wert des Zählers, den wir in unserer Hostsprache hochzählen (in Java haben wir natürlich eine Zuweisung). Die Zählervariable ist implizit vom Typ `int`, und der Typechecker hat geprüft, dass die Variable von den Statements in der Schleife auch korrekt benutzt wird.
+
+Dann können wir in dem lokalen Environment alle Statements der Schleife ausführen. Am Ende eines jeden Durchlaufs setzen wir das Environment wieder zurück - in unserer Lispy-Semantik erhält also jeder Durchlauf einen eigenen lokalen Scope. Das entspricht etwa dem Verhalten, das man mit einer Blockdeklaration im Schleifenrumpf von C++ oder Java erreicht.
+
+Damit existiert die Zählvariable nur während der Ausführung des Rumpfs und nur im jeweiligen lokalen Scope.
+
+> [!TIP]
+>
+> Falls es beim Ausführen der Statements der Schleife zu einer Exception kommt, wird das Environment nicht mehr korrekt zurückgesetzt. Da wir in der gezeigten Implementierung die Exception nicht fangen (weil wir sie hier nicht sinnvoll behandeln können), wird damit letztlich der ganze Interpreter abgebrochen. Entsprechend müssen wir uns hier keine Gedanken um das Zurücksetzen des Environments machen.
+>
+> Wenn man eine Fehlerbehandlung einbaut, dann sollte das Zurücksetzen der Environments in einem `try`/`finally` passieren:
+>
+> ``` java
+>     for (int i = 0; i < steps; i++) {
+>         env = new Env(env);
+>         try {
+>             env.define(index, new IntVal(i));
+>             body.forEach(this::exec);
+>         } finally {
+>             env = env.parent();
+>         }
+>     }
+> ```
+
+##### Wrap-up
+
+-   **Expression**:
+    -   `true` und `false` sind Literale vom Typ `bool`
+    -   Vergleiche liefern boolesche Werte; die Typregeln legen zulässige Operanden fest
+
+<!-- -->
+
+-   **Statements**:
+    -   `if` und `times` sind Statements
+    -   Fehlender `else`-Zweig: im AST als leeres `BlockStmt`
+    -   `times` bindet pro Durchlauf neue `int`-Zählvariable in lokalem Environment
+
+<!-- -->
+
+-   **AST-Builder, Nameresolver, Interpreter: ableiten und ergänzen**
+
+<!-- -->
+
+-   **Ausblick**: Typechecker prüft Typregeln (Bedingungen, Vergleiche, Schleifenzähler)
+
+> [!TIP]
+>
+> <details open>
+> <summary><strong>📖 Zum Nachlesen</strong></summary>
+>
+> In ([Nystrom 2021](#ref-Nystrom2021)) kann man in Kapitel 9 "Control Flow" nachlesen. Auch die Darstellungen in ([Siek 2023](#ref-Siek2023python)) in Kapitel 5 "Booleans and Conditionals" und Kapitel 6 "Loops and Dataflow Analysis" sind sehr hilfreich.
+>
+> </details>
+
+> [!NOTE]
+>
+> <details >
+> <summary><strong>✅ Lernziele</strong></summary>
+>
+> -   k2: Ich kann erklären, wie boolesche Literale und Vergleichsausdrücke die konkrete und abstrakte Syntax von Lispy erweitern.
+> -   k2: Ich kann erläutern, warum `if` und `times` als Statements modelliert werden und wie ihre Zweige beziehungsweise Rümpfe im AST repräsentiert sind.
+> -   k2: Ich kann beschreiben, wie `times` mit einer lokalen Zählvariablen und einem eigenen Scope pro Durchlauf interpretiert wird.
+> -   k3: Ich kann Lispy-L-If-Ausdrücke und -Statements in passende AST-Knoten übersetzen.
+> -   k3: Ich kann die neuen Fälle eines AST-Builders, Nameresolvers oder Interpreters anhand der vorhandenen L-Var-Implementierung ergänzen.
+> -   k4: Ich kann eine gegebene Typregel für Vergleiche oder Bedingungen auf kurze Lispy-Ausdrücke anwenden und Typfehler begründen.
+>
+> </details>
+
+> [!IMPORTANT]
+>
+> <details open>
+> <summary><strong>🏅 Challenges</strong></summary>
+>
+> **Von der Syntax zum AST**
+>
+> Gegeben sei:
+>
+> ``` clojure
+> (if (== (+ 1 2) 3)
+>     (times 2 (i)
+>       i)
+>     (else
+>       42))
+> ```
+>
+> 1.  Markieren Sie im Programm alle Expressions und Statements.
+> 2.  Skizzieren Sie einen Parse-Tree-Ausschnitt für den Vergleichsausdruck und das `if`-Statement.
+> 3.  Zeichnen Sie den zugehörigen AST-Ausschnitt. Welche Knoten entstehen für die Bedingung, die beiden Zweige und die Schleife?
+>
+> **Optionaler Zweig, einheitlicher AST**
+>
+> Betrachten Sie:
+>
+> ``` clojure
+> (if true
+>     1)
+> ```
+>
+> 1.  Wie sieht der AST für das `if`-Statement aus, wenn der `else`-Zweig fehlt?
+> 2.  Welche Vorteile hat es, den fehlenden Zweig als leeren `BlockStmt` darzustellen?
+> 3.  Welche Alternative könnte die AST-API verwenden, und welche Sonderbehandlungen wären dann in späteren Compilerpässen nötig?
+>
+> **Schleifenrumpf und Scope**
+>
+> Gegeben sei:
+>
+> ``` clojure
+> (def x : int 7)
+>
+> (times 3 (i)
+>   (+ i x))
+> ```
+>
+> 1.  Skizzieren Sie die AST-Struktur des `times`-Statements.
+> 2.  Zeichnen Sie den Scope-Baum und ordnen Sie `i` und `x` ihren jeweiligen Deklarationen zu.
+> 3.  Erklären Sie, warum `x` im Schleifenrumpf sichtbar ist und weshalb die Zählvariable `i` nicht außerhalb des Schleifen-Scopes verfügbar sein sollte.
+>
+> </details>
+
+<a id="id-07438d629c3bc124985685b869a1bcab14bfac3d"></a>
+
+#### L-If: Typen und Typechecker
+
+> [!IMPORTANT]
+>
+> <details open>
+> <summary><strong>🎯 TL;DR</strong></summary>
+>
+> Der Typechecker ist ein zentraler Bestandteil der semantischen Analyse und prüft die Typkorrektheit eines Programms **vor der Ausführung**. Während die Syntaxanalyse (Lexer/Parser) sicherstellt, dass ein Programm syntaktisch korrekt ist, überprüft der Typechecker, ob es auch semantisch sinnvoll ist - etwa ob Variablen vor ihrer Nutzung deklariert sind, ob Operationen auf den richtigen Typen angewendet werden oder ob Bedingungen gültige Typen haben.
+>
+> Dazu nutzt der Typechecker **Symboltabellen**, die vom Nameresolver vorbereitet wurden, um Bezeichner an ihre Deklarationen zu binden. Diese Tabellen sind hierarchisch organisiert, um verschachtelte Scopes (z.B. Blöcke oder Funktionen) abzubilden. Der Typechecker traversiert den AST und prüft jeden Ausdruck und jedes Statement auf Typkonsistenz, indem er Regeln wie "Addition erwartet zwei Integer" oder "Vergleiche erwarten Integer" anwendet.
+>
+> Ein zentrales Konzept ist die algorithmische Umsetzung von Typurteilen (z.B. $\Gamma \vdash e : \tau$), die der Typechecker in Java als Funktion `check(Expr)` implementiert. Dabei wird für jeden Ausdruck der Typ berechnet und im Sidetable (`sema.types`) gespeichert, um ihn später im Interpreter zu nutzen. Besonders wichtig ist die Entscheidung für "Truthiness" bei Bedingungen: Statt strikt `bool` zu verlangen, akzeptiert der Typechecker jeden Typ und überlässt die Interpretation dem Interpreter - ähnlich wie in C, wo `0` als `false` und alle anderen Werte als `true` gelten.
+>
+> Der Typechecker arbeitet als zusätzlicher AST-Pass zwischen Nameresolver und Interpreter und stellt sicher, dass nur typkorrekte Programme weiterverarbeitet werden. Er prüft nicht nur Ausdrücke (z.B. Literale, Variablen, arithmetische Operationen), sondern auch Statements wie `if` oder `VarDecl`. Für letztere wird etwa geprüft, ob der Initialisierungsausdruck zum deklarierten Typ passt. Fehler werden sofort gemeldet, sodass der Interpreter keine Laufzeitfehler mehr verarbeiten muss.
+>
+> </details>
+
+##### Vom Laufzeitfehler zur statischen Prüfung
+
+<div data-align="center">
+
+Was passiert bei `true + 1`?
+
+</div>
+
+Bis L-Var war jeder Ausdruck ganzzahlig. Mit L-If kommen Booleans hinzu. Damit entstehen neue mögliche Fehler:
+
+``` clojure
+(+ true 1)      ;; Addition erwartet Zahlen
+(< 1 false)     ;; Vergleich erwartet Zahlen
+(== 1 true)     ;; Gleichheit erlaubt keine gemischten Typen
+```
+
+Der Interpreter könnte diese Fehler beim Ausführen entdecken, also zur **Laufzeit** einen Fehler werfen. Ein Typechecker soll sie **vor der Ausführung** melden.
+
+Der Typechecker ergänzt den Interpreter um eine **statische Typprüfung**. Er führt (wie der Nameresolver) das Programm nicht aus, sondern untersucht seine Struktur und die Typen seiner Ausdrücke.
+
+##### Typen von Ausdrücken berechnen
+
+Der Typechecker ist eine Funktion zum Prüfen von Ausdrücken:
+
+$$\Gamma \vdash e : \tau
+\qquad
+\qquad
+\text{check}(e) = \tau$$
+
+$\text{check}(e)$ ermittelt den Typ $\tau$ des Ausdrucks $e$ und liefert ihn zurück.
+
+Beispiel: Wenn `x` im aktuellen Kontext als `int` deklariert ist, liefert `check(x)` den Typ `int`.
+
+Das entspricht dem Ergebnis dem "Typisierungsurteil" $\Gamma \vdash x : \texttt{int}$: Unter den Annahmen im Kontext $\Gamma$ hat der Ausdruck $x$ den Typ $\texttt{int}$.
+
+Dabei steht $\Gamma$ für den Kontext, in dem `x` deklariert ist. Unser Typechecker nutzt dafür die vom Nameresolver gespeicherte Auflösung von `x` auf seine `VarDecl` und liest daraus den deklarierten Typ.
+
+Die Funktion `check()` ist also die **algorithmische Umsetzung der Ableitung**: Sie prüft, ob sich das Urteil herleiten lässt, und gibt den ermittelten Typ zurück. Falls nicht, wirft sie einen Fehler.
+
+Damit lassen sich typische Regeln in Lispy formulieren (Auswahl):
+
+$$\frac{
+\Gamma \vdash e_1 : \texttt{int}
+\qquad
+\Gamma \vdash e_2 : \texttt{int}
+}{
+\Gamma \vdash (+\ e_1\ e_2) : \texttt{int}
+}
+\qquad
+\frac{
+\Gamma \vdash e_1 : \texttt{int}
+\qquad
+\Gamma \vdash e_2 : \texttt{int}
+}{
+\Gamma \vdash (-\ e_1\ e_2) : \texttt{int}
+}$$
+
+Addition und Subtraktion sind (wie auch Multiplikation und Division, hier nicht gezeigt) für Integer-Ausdrücke zugelassen und liefern einen Integerwert zurück.
+
+$$\frac{
+\Gamma \vdash e_1 : \texttt{int}
+\qquad
+\Gamma \vdash e_2 : \texttt{int}
+}{
+\Gamma \vdash (<\ e_1\ e_2) : \texttt{bool}
+}
+\qquad
+\frac{
+\Gamma \vdash e_1 : \texttt{int}
+\qquad
+\Gamma \vdash e_2 : \texttt{int}
+}{
+\Gamma \vdash (>\ e_1\ e_2) : \texttt{bool}
+}$$
+
+Die Vergleichsoperatoren können auf Integer-Ausdrücke angewendet werden und liefern einen booleschen Wert.
+
+$$\frac{
+\Gamma \vdash e_1 : \tau
+\qquad
+\Gamma \vdash e_2 : \tau
+}{
+\Gamma \vdash (==\ e_1\ e_2) : \texttt{bool}
+}
+\qquad
+\frac{
+\Gamma \vdash e_1 : \tau
+\qquad
+\Gamma \vdash e_2 : \tau
+}{
+\Gamma \vdash (!=\ e_1\ e_2) : \texttt{bool}
+}$$
+
+Die Operatoren `==` und `!=` können angewendet werden, wenn beide Operanden denselben Typ haben. Das Ergebnis ist immer `bool`.
+
+Für Variablen könnte man schreiben:
+
+$$\frac{
+x : \tau \in \Gamma
+}{
+\Gamma \vdash x : \tau
+}$$
+
+Der Kontext $\Gamma$ entspricht hier konzeptionell den Informationen über Bindungen, die unser Nameresolver bereitstellt. Der Typechecker wird auf genau diese Information in `sema.decls` zugreifen.
+
+Und für die Verzweigung mit `if`/`else`:
+
+$$\frac{
+\Gamma \vdash e : \texttt{bool}
+\qquad
+\Gamma \vdash s_1 : \text{ok}
+\qquad
+\Gamma \vdash s_2 : \text{ok}
+}{
+\Gamma \vdash \texttt{(if } e\;\; s_1 \texttt{ (else } s_2 \texttt{))} : \text{ok}
+}$$
+
+Damit würden wir fordern: Die Bedingung muss vom Typ `bool` sein, und beide Zweige des `if` müssen zu validen Typen evaluieren. Eigentlich könnte man hier noch strenger sein und fordern, dass beide denselben Typ ergeben müssen - das würde vor allem dann eine Rolle spielen, wenn man `if` als Expression betrachten würde. Wir behandeln es als Statement, also haben wir kein Ergebnis und wir können etwas entspannter sein ... Wir werden weiter unten sogar noch sehen, dass wir der Tradition der Programmiersprache C folgen und auch für die Bedingung entspannter sind: **Bei uns in Lispy muss sie einfach nur valide sein, der Interpreter entscheidet später dann über dem konkreten Wert die "*Truthiness*" des Werts**. D.h. es gilt für Lispy:
+
+$$\frac{
+\Gamma \vdash e : \text{ok}
+\qquad
+\Gamma \vdash s_1 : \text{ok}
+\qquad
+\Gamma \vdash s_2 : \text{ok}
+}{
+\Gamma \vdash \texttt{(if } e\;\; s_1 \texttt{ (else } s_2 \texttt{))} : \text{ok}
+}$$
+
+> [!TIP]
+>
+> ###### Ableitung aus dem Kontext $\Gamma$ und die Methode `check()`
+>
+> Die Funktion `check()` in unserem Typechecker bringt den Kontext $\Gamma$ quasi mit, bzw. genauer: Sie holt sich den Kontext (Symboltabellen, Scopes, Deklarationen) aus dem Sidetable. Gleichzeitig führt sie das Typurteil aus bzw. wirft einen Fehler.
+>
+> Statt
+>
+> $$\Gamma \vdash e : \tau$$
+>
+> könnte man also in unserem Fall auch direkt
+>
+> $$\text{check}(e) = \tau$$
+>
+> schreiben ...
+>
+> Die Ableitung steht "unter dem Strich": Wenn die Teile über dem Strich gelten, dann kann man das Urteil unter dem Strich ableiten, d.h. diese Aussage gilt dann ebenfalls. Wenn über dem Strich nichts steht, dann gilt die Ableitung immer.
+
+> [!TIP]
+>
+> ###### Closed-World-Assumption
+>
+> Wir haben hier eine deklarative Definition eines Typsystems. Die Regeln legen fest, welche Urteile ableitbar sein. Das ist im Prinzip so ähnlich wie die Closed-World-Assumption in der klassischen Logik und in der Typtheorie: Was nicht explizit aufgeschrieben ist bzw. sich nicht aus den Fakten und Regeln ableiten lässt, gilt nicht. In der Typtheorie würde man es eher so formulieren: Ein Ausdruck ist typisierbar, wenn sich sein Typ nach den Regeln des Typsystems herleiten lässt.
+>
+> Wenn wir also für einen Ausdruck keinen Typ ableiten können, haben wir einen Fehler im geprüften Code gefunden.
+
+> [!TIP]
+>
+> ###### Truthiness
+>
+> In C gilt: Bei Bedingungen oder allgemein in booleschen Kontexten ist zunächst jeder Typ zulässig. Der Interpreter entscheidet zur Laufzeit über "wahr" oder "falsch". In C wird beispielsweise der Integerwert `0` als `false` interpretiert, alle anderen Integerwerte als `true`.
+>
+> Analog wird in vielen Sprachen der leere String oder die leere Liste/Map als `false` interpretiert, sonst `true`.
+>
+> Und natürlich ist `true` selbst "truthy", d.h. wird als "wahr" interpretiert (und `false` als "falsch").
+
+##### Vom Typ eines Ausdrucks zur Gültigkeit eines Programms
+
+Nicht jede Stelle verlangt denselben Typ. Beim Zuweisungsausdruck in Mini-C++ müssen linker und rechter Typ zusammenpassen:
+
+``` cpp
+int x = true;           // Fehler (C++)
+x = false;              // Fehler (C++)
+```
+
+Unter bestimmten Bedingungen können wir aber auch andere Typen als `bool` in einem booleschen Kontext akzeptieren, so lange wir daraus sogenannte "*truthy*/*falsy*"-Werte bestimmen können:
+
+``` cpp
+if (0) { ... }          // Truthiness in C++
+while (x) { ... }       // Truthiness in C++
+```
+
+bzw. in unserem Lispy:
+
+``` clojure
+(if 0 ...)              ;; Truthiness in Lispy
+```
+
+Das ist eine wichtige Sprachdesign-Entscheidung:
+
+-   Strikte boolesche Bedingungen: `if`/`while` verlangen `bool`, vs.
+-   Truthiness wie in C: Jede Bedingung ist zulässig; der Interpreter entscheidet zur Laufzeit über "wahr" oder "falsch".
+
+In Lispy (und auch Mini-C++) implementieren wir die zweite Variante: `check(cond)` prüft den Ausdruck, aber nicht, ob sein Typ `bool` ist.
+
+##### Der Typechecker als weiterer AST-Pass
+
+Der Typechecker ist ein weiterer AST-Pass und fügt sich zwischen dem Nameresolver und dem Interpreter ein:
+
+    Quelltext
+      -> Parser
+      -> AST
+      -> NameResolver
+      -> Typechecker
+      -> Interpreter
+
+Der Typechecker traversiert wie Nameresolver und Interpreter den AST, aber mit einem anderen Ziel:
+
+-   Der Nameresolver ordnet Variablenausdrücken Deklarationen zu.
+-   Der Typechecker ermittelt und prüft Typen.
+-   Der Interpreter berechnet zur Laufzeit Werte.
+
+Der Typechecker arbeitet dabei auf drei Ebenen:
+
+1.  `check(Stmt)`: prüft Statements, etwa Deklarationen und Zuweisungen.
+2.  `check(Expr)`: berechnet den Typ eines Ausdrucks und liefert ihn zurück.
+3.  `check(Type)`: prüft den Typ (eingebaute Typen, Klassentypen) und liefert ihn zurück.
+
+``` java
+public class TypeCheckerLif {
+    protected SemaInfo sema;
+    protected Scope scope;
+
+    public SemaInfo check(List<Stmt> stmts, SemaInfo semaInfo) {
+        sema = semaInfo;
+        stmts.forEach(this::check);
+        return sema;
+    }
+
+    // protected void check(Stmt stmt)
+    // protected Type check(Expr expr)
+    // protected Type check(Type type)
+}
+```
+
+Das sieht unspektakulär aus und erinnert nicht zufällig an den Nameresolver ...
+
+Auch hier bekommen wir ein Sidetable-Objekt und merken es uns. Auch hier haben wir einen aktuellen Scope, nur dass wir diesen hier nicht selbst auf- und abbauen, sondern die vom Nameresolver berechneten Symboltabellen gezielt abfragen und in `scope` einsetzen. ... Und dann laufen wir über alle Statements und prüfen diese und liefern das Sidetable-Objekt angereichert mit neuen Informationen wieder zurück.
+
+##### Prüfen von Ausdrücken (Ausschnitt)
+
+Nachfolgend ist `check(Expr)` in Ausschnitten dargestellt. Aus Gründen der Übersichtlichkeit sind einige Expressions nicht gezeigt. Für einen funktionierenden Typechecker müssen diese natürlich noch ergänzt werden, was als kleine Übung bleibt (Challenge/Hausaufgabe).
+
+``` java
+protected Type check(Expr expr) {
+    Type type = switch (expr) {
+            case IntLiteral _ -> INT;
+            case AddExpr(var l, var r) -> {
+                Type t1 = check(l);  Type t2 = check(r);
+                if (t1 == INT && t2 == INT) yield INT;
+                throw new RuntimeException("unexpected type");
+            }
+            case VarExpr e -> {
+                Stmt d = sema.decls.get(e).decl();
+                if (d instanceof VarDecl v) yield v.type();
+                throw new RuntimeException("variable expected");
+            }
+            default -> throw new RuntimeException("unexpected expression");
+        };
+    sema.types.put(expr, type);
+    return type;
+}
+```
+
+###### Prüfen einer Addition
+
+Für die Addition hatten wir definiert:
+
+$$\frac{
+\Gamma \vdash e_1 : \texttt{int}
+\qquad
+\Gamma \vdash e_2 : \texttt{int}
+}{
+\Gamma \vdash (+\ e_1\ e_2) : \texttt{int}
+}$$
+
+Entsprechend prüfen wir in `check()` für die `AddExpr` beide Operanden: Beide müssen vom Typ `int` sein. Das Ergebnis der Addition ist dann selbst vom Typ `int`.
+
+###### Prüfen einer Variablen
+
+Beim Typprüfen einer Variablen muss der Typechecker wissen, **welche Deklaration** gemeint ist. Der Nameresolver hatte für jede `VarExpr` in `sema.decls` die passende Deklaration gespeichert (den AST-Knoten der Deklaration).
+
+Der Typechecker liest diese Zuordnung aus und liefert den dort deklarierten Typ zurück.
+
+Wir müssen also die Namensauflösung nicht wiederholen! Und wir speichern für jeden AST-Knoten einer Expression den berechneten Typ im Sidetable `sema.types` - auf diese Weise können wir später einfach wieder darauf zugreifen.
+
+**Der Side-Table ist in unserem Fall das gemeinsame Gedächtnis der Compiler-Pässe.**
+
+##### Prüfen der Statements (Ausschnitt)
+
+Nachfolgend ist `check(Stmt)` teilweise dargestellt. Aus Gründen der Übersichtlichkeit sind einige Statements nicht gezeigt. Für einen funktionierenden Typechecker müssen diese natürlich noch ergänzt werden, was als kleine Übung bleibt (Challenge/Hausaufgabe).
+
+``` java
+  protected void check(Stmt stmt) {
+    scope = sema.symbols.get(stmt);
+
+    switch (stmt) {
+      case ExprStmt(var e) -> check(e);
+
+      case BlockStmt(var s) -> s.forEach(this::check);
+
+      case IfStmt(var cond, var thenbranch, var elsebranch) -> {
+        check(cond); // truthy like in c
+        check(thenbranch);
+        check(elsebranch);
+      }
+
+      default -> throw new RuntimeException("unexpected statement");
+    }
+  }
+```
+
+Wir werden später in L-Fun und L-Class für jedes Statement den Scope wissen wollen, in dem dieses gilt. Wir holen deshalb im Dispatch über die Statements zuerst den jeweiligen Scope aus dem Sidetable und setzen in im Feld `scope` ein. Diese Information hatte der Nameresolver berechnet, wir rufen sie hier nur ab.
+
+Jedes Statement und jede Expression muss geprüft werden, entsprechend rufen wir die Methode `check()` für alle relevanten Bestandteile der `Stmt`-Knoten auf.
+
+> [!TIP]
+>
+> ###### Truth vs. Truthiness
+>
+> Die Bedingung im `if` ist üblicherweise von Typ `bool`.
+>
+> Wir könnten entsprechend hier im Typechecker darauf bestehen, dass hier bei `check(cond)` ein `BuiltinType.BOOL` zurück kommt.
+>
+> In C und einigen anderen Sprachen reicht die sogenannte "*Truthiness*": Es reicht, wenn wir einen Wert von einem bekannten Typ bekommen. Wir entscheiden zur Laufzeit, ob dieser Wert als "*truthy*" zu lesen ist. Beispielsweise können in C Integerwert ungleich `0` im booleschen Kontext als `true` interpretiert werden (und der Wert `0` wird als `false` interpretiert). Ähnliches findet man in vielen Sprachen in Bezug auf Listen oder Strings: Der leere String oder die leere Liste wird als `false` interpretiert, sonst `true`.
+>
+> Wir werden in Lispy (und in Mini-C++) diesen Weg gehen. Deshalb prüfen wir die Bedingung im `if` oder `while` nicht auf den konkreten Typ, sondern nur auf das Vorhandensein eines Typs, und überlassen dem Interpreter die Entscheidung über "wahr" und "falsch".
+
+##### Prüfen des Typs
+
+Wir haben noch die Funktion zum Prüfen eines Typs an sich:
+
+``` java
+protected Type check(Type type) {
+    return type; // nothing to do here
+  }
+```
+
+In L-If brauchen wir noch nichts tun. Wir kennen nur die eingebauten einfachen (manchmal auch "primitiv" genannten) Typen `int` und `bool`:
+
+``` java
+public enum BuiltinType implements Type {
+  INT,
+  BOOL
+}
+```
+
+**Spoiler**: Später werden wir in L-Class Klassen in Lispy definieren können. Diese bilden Typen - die aus der Gastsprache kommen. Dann müssen wir schauen, ob der verwendete Name tatsächlich bekannt ist und einer Klasse entspricht ...
+
+##### Was müssen wir noch alles prüfen?
+
+-   Zuweisungen (Mini-C++): Der Typ des rechten Ausdrucks muss zum deklarierten Typ der Variablen passen.
+-   Initialisierungen: Der Initialisierungsausdruck einer `VarDecl` muss zum deklarierten Typ passen.
+-   Schleifenvariable von `times`: Unser Nameresolver bindet sie als `int`. Der Typechecker prüft den Zähl-Ausdruck als numerisch. Das ist ein gutes Beispiel dafür, dass Schleifen eine eigene Typregel haben.
+-   Bedingungen (`if`, `while`, `for`): Wir folgen dem großen Vorbild C und begnügen uns mit "Truthiness". Das muss bewusst entschieden werden!
+-   Arithmethische Operationen: Für Addition, Subtraktion, Multiplikation und Division sind nur `int` für beide Operanden erlaubt. Das Ergebnis ist wieder vom Typ `int`.
+-   Gleichheit: Beide Operanden müssen den selben Typ haben. Für L-If sind das derzeit `int` und `bool`; später wird diese Regel für weitere Typen präzisiert. Das Ergebnis ist aber immer vom Typ `bool`.
+-   Vergleichsoperatoren: Die Vergleichsoperatoren müssen vom Typ `int` sein, das Ergebnis ist `bool`.
+
+##### Wrap-Up
+
+-   **Semantische Analyse**: Prüft **Typkonsistenz**, Scopes und Namensauflösung vor der Ausführung
+    -   Typechecker als AST-Pass zwischen Nameresolver und Interpreter
+
+<!-- -->
+
+-   **Typurteile** $\Gamma \vdash e : \tau$: Algorithmisch umgesetzt in `check(Expr)` - berechnet Typ oder wirft Fehler
+-   **Truthiness**: Bedingungen müssen nicht `bool` sein; Interpretation zur Laufzeit
+
+<!-- -->
+
+-   **Typregeln** für L-If:
+    -   Arithmetik: Nur `int` erlaubt, Ergebnis `int`
+    -   Vergleiche: Operanden `int`, Ergebnis `bool`
+    -   Gleichheit: Operanden müssen gleichen Typ haben, Ergebnis `bool`
+    -   `if`: Bedingung typisierbar (Truthiness), Zweige werden geprüft
+
+> [!TIP]
+>
+> <details open>
+> <summary><strong>📖 Zum Nachlesen</strong></summary>
+>
+> Zum Thema Typechecking in L-If kann man in ([Siek 2023](#ref-Siek2023python)) in Kapitel 5.2 "Type Checking L-If Programs" nachlesen. Dabei behandelt Siek ([2023](#ref-Siek2023python)) die Verbindung zwischen Nameresolver und Typechecker technisch anders als wir, aber das Grundprinzip der statischen Typprüfung ist ähnlich wie hier gezeigt.
+>
+> Zur Vertiefung sei ([Parr 2010](#ref-Parr2010)) Kapitel 8 "Enforcing Static Typing Rules" empfohlen. Hier wird gezeigt, wie man die Regeln für die Typprüfungen in Tabellen ablegt und auch Coercion mit berücksichtigt.
+>
+> Zum Thema Typen kann ([Pierce 2002](#ref-Pierce2002)) empfohlen werden.
+>
+> </details>
+
+> [!NOTE]
+>
+> <details >
+> <summary><strong>✅ Lernziele</strong></summary>
+>
+> -   k2: Ich kann den Unterschied zwischen **Syntaxanalyse** und **semantischer Analyse** erklären und typische Aufgaben der semantischen Analyse (z.B. Typprüfung, Namensauflösung) benennen.
+> -   k2: Ich kann Typurteile ($\Gamma \vdash e : \tau$) erklären und in eigene Worte fassen, was sie über ein Programm aussagen.
+> -   k3: Ich kann für einen gegebenen Ausdruck in L-If den **erwarteten Typ** ableiten und prüfen, ob der Ausdruck typkorrekt ist (z.B. `(+ true 1)` als Fehler identifizieren).
+> -   k3: Ich kann einen einfachen **Typechecker für Ausdrücke** in Java implementieren, der Typregeln anwendet (z.B. `check(AddExpr)` prüft, ob beide Operanden `int` sind).
+> -   k3: Ich kann erklären, was **Truthiness** bedeutet, und an Beispielen demonstrieren, wie Bedingungen in L-If interpretiert werden (z.B. `(if 0 ...)`).
+> -   k4: Ich kann für ein gegebenes L-If-Programm `Fehler in der Typprüfung` finden (z.B. falsche Typen in Vergleichen oder arithmetischen Operationen) und korrigieren.
+>
+> </details>
+
+> [!IMPORTANT]
+>
+> <details open>
+> <summary><strong>🏅 Challenges</strong></summary>
+>
+> **Typprüfung für fehlende Expressions und Statements**
+>
+> Wir haben im Skript die Typprüfung nur für ausgewählte Expressions und Statements gesehen.
+>
+> Skizzieren Sie die fehlenden Prüfungen für `SubExpr`, `MulExpr`, `DivExpr`, `BoolLiteral`, `LessThanExpr`, `GreaterThanExpr`, `EqualsExpr`, `NotEqualsExpr` (alles `Expr`) sowie `VarDecl`, `AssignStmt` (nur Mini-C++), `TimesStmt`, `WhileStmt` (nur Mini-C++) (alles `Stmt`).
+>
+> **Truthiness in Bedingungen**
+>
+> Diskutieren Sie in Kleingruppen, wie Bedingungen in L-If interpretiert werden sollen. Soll der Typechecker strikt `bool` verlangen oder "Truthiness" wie in C zulassen?
+>
+> Fragen zur Diskussion:
+>
+> -   Welche Vor- und Nachteile hat die strikt boolesche Bedingung?
+> -   Wie würde sich die Implementierung des Interpreters ändern, wenn der Typechecker nur `bool` zulassen würde?
+> -   Geben Sie Beispiele für Sprachen, die Truthiness nutzen (z.B. Python, JavaScript) und solche, die strikt boolesche Bedingungen verlangen (z.B. Java).
+>
+> Ziel: Reflexion über Sprachdesign-Entscheidungen und deren Auswirkungen auf Implementierung und User.
+>
+> </details>
+
 <a id="id-7ab159a2c5205e0fa6db8afc82702716ee38a379"></a>
 
 ### Sprache L-Fun: Funktionen (Definition, Aufruf)
@@ -7815,6 +8729,99 @@ int x = 1;
 
 Was passiert bei der Namensauflösung des `x` im Initialisierungsausdruck? Vergleichen Sie das mit dem Verhalten des "echten" C++.
 
+<a id="id-a5500f88117058f00686dab12ad71c93a04aec4a"></a>
+
+### Blatt 06: L-If und C-If (Bool, If/Else, Schleifen)
+
+#### A6.1: L-If: Typen von Programmen bestimmen (\*)
+
+Bestimmen Sie für die folgenden Programme, ob der Typechecker sie akzeptieren muss.
+
+``` clojure
+(if 0
+  (def x : int 1))
+
+(times (+ 1 2) (i)
+  (+ i 4))
+
+(times true (i)
+  i)
+
+(if (== 1 true)
+  10)
+
+(if (== true false)
+  (def x : int 1)
+  (else
+    (def y : bool false)))
+```
+
+#### A6.2: C-If: Bool, Schleifen und Verzweigungen (\*\*)
+
+Wir erweitern C-Var aus dem letzten Übungsblatt zu **C-If**. Unterstützt wird die in dieser Aufgabe festgelegte Mini-C++-Teilmenge: Datentyp `bool` und einige Vergleichsoperatoren, Verzweigungen mit `if`/`else` und verschiedene Schleifen.
+
+> [!TIP]
+>
+> Nutzen Sie Ihre bestehende **ANTLR-Pipeline** aus C-Var als Ausgangspunkt. Erweitern Sie die ANTLR-Grammatik, leiten Sie den AST-Builder und die übrigen Komponenten zu den entsprechenden C-If-Bausteinen ab und ergänzen Sie die neuen Fälle.
+
+> [!IMPORTANT]
+>
+> ##### Waschzettel: In (Mini-) C++ sieht es so aus ...
+>
+> | Zweck | L-If (Lispy) | C-If (Mini-C++) |
+> |:----------------|:----------------------------|:-------------------------|
+> | Wahrheitswerte | `true`, `false` | `true`, `false` |
+> | Typ | `bool` | `bool` |
+> | Vergleiche | `(< 4 5)`, `(> 5 2)`, `(== true true)`, `(!= true false)` | `4 < 5`, `5 > 2`, `true == true`, `true != false` |
+> | Verzweigung (ohne `else`-Teil) | `(if eform sform+)` | `if (cond) { stmt+ }` |
+> | Verzweigung (mit `else`-Teil) | `(if eform sform+ (else sform+))` | `if (cond) { stmt+ } else { stmt+ }` |
+> | Schleifen | `(times 5 (i) sform+)` | `int i=0; while (i<5) { stmt+; i=i+1; }` |
+> | Schleifen (`for`) | n.a. | `for (int i=0 ; i<5 ; i=i+1) { stmt+ }` |
+>
+> In C++ können Sie in den Blöcken der Verzweigung oder Schleifen auch mehrere Statements ausführen (wie in Lispy auch). Die `for`-Schleife muss nur in der gezeigten Syntax unterstützt werden: `for (vardecl ; condition ; update) { stmt+ }`, wobei bei der Deklaration der Laufvariablen eine Initialisierung notwendig ist. Die Laufvariable ist nur im Inneren der Schleife sichtbar.
+
+##### Schritt 1: C-If ausprobieren
+
+Wir wollen die neuen Features zunächst direkt in C++ ausprobieren.
+
+Schreiben Sie ein C++-Programm `lif.cpp` mit dem üblichen `main()`-Block und untersuchen Sie aktiv die neuen Features von Mini-C++. Ergänzen Sie an geeigneten Stellen `std::cout`-Ausgaben, sodass die Werte sichtbar werden.
+
+Übersetzen Sie es mit g++/clang und prüfen Sie, ob jeweils das Ergebnis Ihren Erwartungen entspricht.
+
+##### Schritt 2: C-If-Grammatiken und AST ergänzen
+
+1.  Ergänzen Sie die **konkrete Grammatik** um passende Regeln für die neuen Sprachkonstrukte. Orientieren Sie dabei am Vorgehen im Skript.
+
+    Legen Sie Regeln sowohl für `for`- als auch `while`-Schleifen an.
+
+    **Priorität und Assoziativität**: Wie ist der Vorrang der Vergleichsoperatoren in C++ gegenüber den bereits vorhandenen arithmetischen Operatoren? Wie werden beispielsweise `1 < 2 == 11 > 22` und `1 + 2 < 11 * 22` korrekt geklammert?
+
+2.  Leiten Sie aus der konkreten Grammatik die notwendigen Ergänzungen Ihrer **ANTLR-Grammatik** ab. Berücksichtigen Sie dabei die Vorrangregeln für die Vergleichsoperatoren.
+
+3.  Ergänzen Sie die **abstrakte Grammatik** und leiten Sie daraus die neuen Knotentypen für den AST ab.
+
+    Legen Sie dabei **keinen** eigenen Knoten für `for`-Schleifen an!
+
+4.  Leiten Sie den **AST-Builder** für C-If vom C-Var-AST-Builder ab und ergänzen Sie die neuen Regeln. Testen Sie Ihren Code.
+
+    Führen Sie in der `visitXYZ()`-Methode für die `for`-Regel ein *Desugaring* durch und stellen Sie eine geparste `for`-Schleife im AST als `while`-Schleife dar. Achten Sie dabei insbesondere auf den Gültigkeitsbereich der in `for` deklarierten Variable!
+
+##### Schritt 3: Nameresolver ableiten und ergänzen
+
+Leiten Sie den Nameresolver für C-If von `NameResolverCvar` ab und ergänzen Sie die neuen Regeln. Testen Sie Ihren Code.
+
+##### Schritt 4: Typechecker erstellen
+
+Schreiben Sie einen Typechecker `TypeCheckerCif` und binden Sie diesen in Ihre C-If-Pipeline ein. In C++ gilt wie in Lispy "**Truthiness**" im booleschen Kontext. Orientieren Sie sich am Vorgehen im Skript. Testen Sie Ihren Code.
+
+##### Schritt 5: Interpreter ableiten und ergänzen
+
+Leiten Sie den Interpreter für C-If von `InterpreterCvar` ab und ergänzen Sie die neuen Regeln. Testen Sie Ihren Code.
+
+#### A6.3: Vertiefung: Typechecker (\*\*\*)
+
+Formulieren Sie die Typregel für `times`. Nutzen Sie dabei die Notation $\Gamma \vdash e : \tau$ für Ausdrücke und $\Gamma \vdash s : \texttt{ok}$ für typkorrekte Statements. Achten Sie insbesondere darauf, welchen Typ der Zählerausdruck haben muss und welchen Typ die gebundene Zählvariable besitzt.
+
 ------------------------------------------------------------------------
 
 > [!NOTE]
@@ -7860,6 +8867,12 @@ Was passiert bei der Namensauflösung des `x` im Initialisierungsausdruck? Vergl
 >
 > </div>
 >
+> <div id="ref-Pierce2002" class="csl-entry">
+>
+> Pierce, B. C. 2002. *Types and Programming Languages*. MIT Press.
+>
+> </div>
+>
 > <div id="ref-Siek2023python" class="csl-entry">
 >
 > Siek, J. G. 2023. *Essentials of Compilation: An Incremental Approach in Python*. The MIT Press. <https://github.com/IUCompilerCourse/Essentials-of-Compilation>.
@@ -7886,11 +8899,11 @@ Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
 -   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
 -   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
--   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
+-   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
 -   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
 -   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
--   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
--   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
 -   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
+-   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
+-   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 449aabe 2026-12-01 unify spelling: use Integerwert everywhere<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 37c39ef 2026-12-02 orga: add extra tutorium<br></sub></sup></p></blockquote>
