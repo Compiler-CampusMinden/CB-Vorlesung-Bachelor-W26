@@ -49,7 +49,7 @@ Durchführung der Vorlesung als *Flipped Classroom* (Carsten) bzw. als *regulär
 #### Fahrplan
 
 | Monat | Woche vom | Vorlesung (Mo) | Praktikum (Mi) | Edmonton/Minden-Meetings |
-|:---|:---|:--------------------------------------|:----------|:-------------|
+|:---|:---|:--------------------------------------|:-----------|:-------------|
 | Oktober | 12.10 | Orga \|\| [Überblick](#id-1df70a478502c95d7f7d1fa78f328a16640b3907) \| [Sprachen](#id-55cceb8d95eb4d3a67a6a18eb0e778b5695106a3) \| [Anwendungen](#id-315c4a6ad46ecd3cdd06bff39540497383b62904) | \- |  |
 |  | 19.10. | [Reguläre Sprachen 1](#id-cb0be27b07154b726b38212279070d854085a4f8) | [B01](#id-6f673c2e093cdfc53b1f78baef11fd06cc8aa415) |  |
 |  | 26.10. | [Reguläre Sprachen 2](#id-e6527ca4572a4752c431b91119c87d78fa032789) \|\| [CFG](#id-7c0e930dad216729eeb1545678306ab9f0d6a57b) | [B02](#id-0db349230022c35e045dc3b052a4faea50fe5f40) |  |
@@ -57,7 +57,7 @@ Durchführung der Vorlesung als *Flipped Classroom* (Carsten) bzw. als *regulär
 |  | 09.11. | L-Int (Teil 1): [Intro L-Int](#id-92efa03f813e51c04582d54092121544fac6d2f6) \| [Grammatik](#id-5b9897e3373f2ab9cb2db150c803f2e2f79b5bc5) \| [Interpreter](#id-d8a55d89d69aa672b84f607d0f4d791de1cb29a3) | **Station 1** |  |
 |  | 16.11. | L-Int (Teil 2): [Lexer](#id-ace9fbbfab20407167957763e345b4cb8130dc1b) \| [RD-Parser](#id-ebe1e096694731fb5532fdd9572b900a699e7eaf) | [B03: C-Int](#id-c6885788e4bb28c92d66417730e18408254766a3) |  |
 |  | 23.11. | L-Expr: [Intro L-Expr](#id-9fb6f7eb249b8f4638db93995fb9ed91174500e2) \| [Vorrang](#id-3b77e4be5a2314d1b8ca4913379e49498c040ad0) \| [ANTLR Grammatik](#id-2e5ecf5bc552fd7f2cdf3903747b45e30328286a) \| [ANTLR Visitor](#id-f47140a0e1424b798887e57fe5e33325a47a4010) | [B04: C-Expr](#id-0f8d2eb5b0660d6fee0e550d3ec7fd7710efc45f) |  |
-| Dezember | 30.11. | L-Var: [Intro L-Var](#id-8007b683876fb3de06cd40faef7a5473c054bd93) \| [Name-Resolver](#id-9654002d37c46a4a096ab46b015056812e7cdfd4) \| [Environments und Interpreter](#id-6fbe930997449265a9d599ec2ac6a27c02d3a9d8) \| [Gesamtbild](#id-66f5b6de521db28f066c73c170b61741af8a0710) | **Station 2** | **Mo, 30.11., 17:00 - 18:00 Uhr (online): Minden Presentations** |
+| Dezember | 30.11. | L-Var: [Intro L-Var](#id-8007b683876fb3de06cd40faef7a5473c054bd93) \| [Nameresolver](#id-9654002d37c46a4a096ab46b015056812e7cdfd4) \| [Environments und Interpreter](#id-6fbe930997449265a9d599ec2ac6a27c02d3a9d8) \| [Gesamtbild](#id-66f5b6de521db28f066c73c170b61741af8a0710) | **Station 2** | **Mo, 30.11., 17:00 - 18:00 Uhr (online): Minden Presentations** |
 |  | 07.12. | [L-If](#id-51bc1e52157fd6e296d145056356183c5f0620e5) | [B05: C-Var](#id-98118cc81d6a530ca49ad4f799cdefcae735a708), C-If | **Mo, 07.12., 17:00 - 18:00 Uhr (online): Edmonton Presentations** |
 |  | 14.12. | [L-Fun](#id-d5e1d626434b082efe6661d1c3dbae47343aaa38) | C-If, C-Fun |  |
 |  | *21.12.* | **Weihnachtspause** | \- |  |
@@ -2130,7 +2130,7 @@ Mit der abstrakten Grammatik beschreiben wir den *abstract syntax tree* (**AST**
 >
 > Mit `Int` ist ein Integer-Datentyp gemeint, d.h. wir könnten das in Java entweder als `int` oder als `Integer` schreiben.
 >
-> Wir werden später Listen benötigen. Diese werden mit `[]` ausgedrückt, d.h. `[Int]` würde eine Liste mit Integer-Werten bedeuten.
+> Wir werden später Listen benötigen. Diese werden mit `[]` ausgedrückt, d.h. `[Int]` würde eine Liste mit Integerwerten bedeuten.
 
 ##### Beispiel abstrakte Syntax (AST)
 
@@ -2363,7 +2363,7 @@ Hier konstruieren wir den AST für `(- (+ 1 2) 3)` von Hand in Java. Das ist wic
 -   Frage:
     -   Wie repräsentieren wir solche Werte sauber im Code?
 
-Der nächste Schritt: Aus dem AST wollen wir konkrete Ergebnisse berechnen. Dazu definieren wir eine Funktion wie `eval()`, die einen `Expr`-Knoten nimmt und einen Wert zurückgibt. Bei L-Int sind das Integer-Werte, aber wir wollen die Architektur so wählen, dass wir später problemlos weitere Typen hinzufügen können. Daher abstrahieren wir Werte ebenfalls in einer kleinen Hierarchie.
+Der nächste Schritt: Aus dem AST wollen wir konkrete Ergebnisse berechnen. Dazu definieren wir eine Funktion wie `eval()`, die einen `Expr`-Knoten nimmt und einen Wert zurückgibt. Bei L-Int sind das Integerwerte, aber wir wollen die Architektur so wählen, dass wir später problemlos weitere Typen hinzufügen können. Daher abstrahieren wir Werte ebenfalls in einer kleinen Hierarchie.
 
 ##### Value-Hierarchie: Motivation
 
@@ -2411,8 +2411,8 @@ Wir müssen die Typen der Zielsprache (hier Lispy) auf unsere Implementierungssp
 -   Idee:
     -   Rekursiv über den AST laufen
     -   Pro Knotentyp die passende Operation ausführen:
-        -   Literal (Integer): Als Integer-Wert zurückgeben
-        -   Ausdruck (Addition, Subtraktion): linke und rechte Seite zu Integer-Werten evaluieren, die Operation ausführen, Ergebnis als Integer-Wert zurückgeben
+        -   Literal (Integer): Als Integerwert zurückgeben
+        -   Ausdruck (Addition, Subtraktion): linke und rechte Seite zu Integerwerten evaluieren, die Operation ausführen, Ergebnis als Integerwert zurückgeben
 
 Der Tree-Walking-Interpreter ist im Kern eine rekursive Funktion über dem AST. Für jeden Knotentyp - Literal, Addition, Subtraktion - definieren wir, wie er auszuwerten ist. Das ist eine direkte Implementierung der operationalen Semantik unserer Sprache: Wir sagen dem Rechner Schritt für Schritt, wie die Auswertung funktioniert.
 
@@ -3720,7 +3720,7 @@ Wir bleiben bei **Integer-Ausdrücken**, fügen aber Multiplikation und Division
     lexpr ::= eform EOF
     ```
 
-Die Grundidee in Lispy ist: Wir fügen einfach zwei weitere Alternativen für die `eform`-Regel mit neuen Operatoren hinzu. Semantisch bleiben wir bei Integer-Werten und mehrstelligen Operationen.
+Die Grundidee in Lispy ist: Wir fügen einfach zwei weitere Alternativen für die `eform`-Regel mit neuen Operatoren hinzu. Semantisch bleiben wir bei Integerwerten und mehrstelligen Operationen.
 
 > [!IMPORTANT]
 >
@@ -5077,7 +5077,7 @@ Konsequenz:
 (/ (- 10 4) 2)
 ```
 
-Bisher hatten wir in L-Int und darauf aufbauend in L-Expr nur Integer-Werte und arithmetische Operationen betrachtet. Wir können damit prima Taschenrechner spielen, aber für ernsthafte Programme fehlen uns noch Variablen und Blöcke (L-Var), Kontrollstrukturen (L-If) und Funktionen (L-Fun) ...
+Bisher hatten wir in L-Int und darauf aufbauend in L-Expr nur Integerwerte und arithmetische Operationen betrachtet. Wir können damit prima Taschenrechner spielen, aber für ernsthafte Programme fehlen uns noch Variablen und Blöcke (L-Var), Kontrollstrukturen (L-If) und Funktionen (L-Fun) ...
 
 ##### L-Var: Variablen definieren
 
@@ -5096,7 +5096,7 @@ Variablen führen **Zustand** im Programm ein. In L-Int und L-Expr waren wir zus
 
 Zur Laufzeit müssen Variablen deshalb geeignet im Speicher abgelegt werden. Der Name der Variablen ist für den Compiler eine Art "Adresse" für den Zugriff auf den korrekten Speicherort. Wir werden darüber im Interpreter noch einmal sprechen und "Environments" anlegen.
 
-Im Beispiel definieren wir in unserem Lispy-Dialekt L-Var eine Variable `x` vom Typ `int` und initialisieren sie mit dem Wert `5`. Dabei bedeutet der Typ `int` in L-Var offensichtlich Integer-Werte. Wenn wir später auf diese Variable lesend zugreifen, können wir diesen Wert abrufen. Die Variable `y` wird nicht explizit initialisiert und bekommt zur Laufzeit (im Interpreter) einen **Defaultwert** passend zu ihrem Typ.
+Im Beispiel definieren wir in unserem Lispy-Dialekt L-Var eine Variable `x` vom Typ `int` und initialisieren sie mit dem Wert `5`. Dabei bedeutet der Typ `int` in L-Var offensichtlich Integerwerte. Wenn wir später auf diese Variable lesend zugreifen, können wir diesen Wert abrufen. Die Variable `y` wird nicht explizit initialisiert und bekommt zur Laufzeit (im Interpreter) einen **Defaultwert** passend zu ihrem Typ.
 
 > [!TIP]
 >
@@ -5251,7 +5251,7 @@ Mit L-Var ergänzen wir eine neue Expression in der `eform`: lesender Zugriff au
 
 Zusätzlich haben wir aber nun auch Statements: Variablendefinition und `let` mit lokalen Bindungen und einem lokalen Scope.
 
-Außerdem taucht zum ersten Mal ein expliziter Typ auf: Integer-Werte werden mit dem Typnamen `int` bezeichnet.
+Außerdem taucht zum ersten Mal ein expliziter Typ auf: Integerwerte werden mit dem Typnamen `int` bezeichnet.
 
 Unser Programm besteht ab jetzt aus einer Menge von Statements, d.h. wir betrachten Listen von `sform`, also *Sequenzen von Statements*. Expressions (`eform`) sind i.d.R. **Teile** von Statements (`sform`).
 
@@ -5520,7 +5520,7 @@ Die Hilfsmethode `Stmt asStmt(Object o)` (nicht gezeigt) ist analog zur Hilfsmet
 
 <a id="id-9654002d37c46a4a096ab46b015056812e7cdfd4"></a>
 
-#### L-Var: Scopes, Name-Resolver und Symboltabellen
+#### L-Var: Scopes, Nameresolver und Symboltabellen
 
 > [!IMPORTANT]
 >
@@ -5789,9 +5789,9 @@ Wenn wir umgedreht einen Namen suchen, etwa beim Abarbeiten eines `VarExpr`-Knot
 >
 > Es lohnt sich, diesen Prozess als eigenständigen Pass über den AST durchzuführen und vor dem Interpreter laufen zu lassen. Der Interpreter muss später die Schleifen durchlaufen und die Funktionsaufrufe ausführen - und wir müssten die Namensauflösung dann in jedem einzelnen Schleifendurchlauf oder Funktionsaufruf immer wieder durchführen!
 
-##### Name-Resolver - lexikalische Auflösung von Namen
+##### Nameresolver - lexikalische Auflösung von Namen
 
-###### Aufgaben vom Name-Resolver
+###### Aufgaben vom Nameresolver
 
 Wir wollen mit dem `NameResolverLvar` prüfen, ob alle Namen (in L-Var nur Variablen) korrekt verwendet wurden.
 
@@ -5818,7 +5818,7 @@ public class NameResolverLvar {
 
 ###### Hilfsvariablen / Felder
 
-Der Name-Resolver braucht eine Hilfsvariable `Scope scope`, um sich bei der Traversierung den aktuellen Scope zu merken. Beim Start initialisieren wir diesen einmal, d.h. initial ist `scope` der globale Scope.
+Der Nameresolver braucht eine Hilfsvariable `Scope scope`, um sich bei der Traversierung den aktuellen Scope zu merken. Beim Start initialisieren wir diesen einmal, d.h. initial ist `scope` der globale Scope.
 
 Beim Auflösen von Namen berechnen wir jeweils, wo wir diesen Namen in Bezug zum aktuellen Scope gefunden haben, d.h. wir berechnen die Anzahl der Schritte vom aktuellen Scope zu den Elternscopes hoch. Eine "0" bedeutet, dass wir den Namen im aktuellen Scope gefunden haben, "1" wäre dann der direkte Elternscope, usw. Diese Information wollen wir für den Interpreter speichern. Dazu legen wir das Feld `Map<Expr, Resolution> decls` an.
 
@@ -5832,7 +5832,7 @@ Beim Auflösen von Namen berechnen wir jeweils, wo wir diesen Namen in Bezug zum
 >
 > Analog gilt für `Map<Stmt, Scope> symbols`: Wir wollen wirklich pro konkretem AST-Knoten (Identität) den Scope speichern, nicht pro semantisch gleichem Statement (Wertgleichheit). Das dürfte bei Statements zwar i.d.R. zusammenfallen, sicherheitshalber nutzen wir hier aber auch eine `IdentityHashMap` ...
 
-Wir bauen bei der Traversierung des AST die Symboltabellenstruktur auf. Jeder lokale Scope kennt seinen Elternscope, d.h. die Verzeigerung geht im Baum von unten nach oben. Sobald wir einen lokalen Scope nach oben verlassen, würden wir deshalb nicht mehr auf diesen Scope zugreifen können. Das ist im Name-Resolver nicht weiter relevant, aber wir werden später noch weitere Passes über den AST aufbauen, die den Zugriff auf den korrekten Scope bzw. die in einem Scope geltende Symboltabelle benötigen. Damit wir dann die Symboltabellenstruktur nicht erneut aufbauen müssen, speichern wir für jedes Statement einfach den Scope (bzw. die Symboltabelle), die zu dem Zeitpunkt des Besuchs dieses Statements galt. Dafür nutzen wir das Feld `Map<Stmt, Scope> symbols`.
+Wir bauen bei der Traversierung des AST die Symboltabellenstruktur auf. Jeder lokale Scope kennt seinen Elternscope, d.h. die Verzeigerung geht im Baum von unten nach oben. Sobald wir einen lokalen Scope nach oben verlassen, würden wir deshalb nicht mehr auf diesen Scope zugreifen können. Das ist im Nameresolver nicht weiter relevant, aber wir werden später noch weitere Passes über den AST aufbauen, die den Zugriff auf den korrekten Scope bzw. die in einem Scope geltende Symboltabelle benötigen. Damit wir dann die Symboltabellenstruktur nicht erneut aufbauen müssen, speichern wir für jedes Statement einfach den Scope (bzw. die Symboltabelle), die zu dem Zeitpunkt des Besuchs dieses Statements galt. Dafür nutzen wir das Feld `Map<Stmt, Scope> symbols`.
 
 > [!TIP]
 >
@@ -5844,9 +5844,9 @@ Wir starten mit dem globalen Scope und laufen den AST in Form der als Parameter 
 
 Hier müssen wir die einzelnen Statement-Typen unterscheiden und entsprechend agieren (s.u.). Expressions tauchen nicht als eigenständiges Element in L-Var-Programmen auf, sondern nur als Teile von Statements. Beim Besuchen der Statements müssen wir entsprechend jeweils auch das Auflösen per `resolve(expr)` anstoßen (s.u.).
 
-##### Name-Resolver - Traversierung für Statements (Ausschnitt)
+##### Nameresolver - Traversierung für Statements (Ausschnitt)
 
-Der Name-Resolver iteriert in der Einstiegsmethode über alle übergebenen Statements und ruft für jedes Statement `resolve(stmt)` auf.
+Der Nameresolver iteriert in der Einstiegsmethode über alle übergebenen Statements und ruft für jedes Statement `resolve(stmt)` auf.
 
 Nun müssen wir unterscheiden, um welchen `Stmt`-Knoten im AST es sich jeweils handelt und die weitere Traversierung anstoßen. Dies könnten wir über das Visitor-Pattern machen - da wir unseren AST mit Record-Klassen modelliert haben, können wir hier auch komfortabel die Traversierung über `switch`-Expressions und Pattern Matching erledigen und gleich auch die Dekonstruktion der Felder praktisch nutzen.
 
@@ -5881,7 +5881,7 @@ protected void resolve(Stmt stmt) {
 
 Ein `VarDecl`-Statement besteht aus einem Variablennamen (Typ `String`), einem Typ in unserer Lispy-Sprache (Typ `Type`) und einer Expression für die Initialisierung (Typ `Expr`).
 
-Wir müssen im Name-Resolver prüfen, ob es diesen Typ wirklich gibt und dieser vom aktuellen Scope aus sichtbar ist, d.h. wir rufen `resolve(type)` auf.
+Wir müssen im Nameresolver prüfen, ob es diesen Typ wirklich gibt und dieser vom aktuellen Scope aus sichtbar ist, d.h. wir rufen `resolve(type)` auf.
 
 > [!TIP]
 >
@@ -5913,9 +5913,9 @@ Entsprechend legen wir einen neuen Scope an und nutzen als Elternscope den aktue
 
 Wir haben damit alle in L-Var bekannten AST-Knoten vom Typ `Stmt` besucht (`ExprStmt` sei noch hinzugefügt). Wenn wir hier über einen anderen `Stmt`-Knoten laufen würden, wäre das ein Fehler - das wäre ein unbehandeltes Statement aus einer späteren Sprachstufe!
 
-Der Name-Resolver baut die Scope-Strukturen und damit die Symboltabellen während der AST-Traversierung auf und wieder ab. Wir werden später in L-If einen Type-Checker hinzufügen, der als zweiter Pass nach dem Name-Resolver noch einmal über den AST läuft und die Typen prüft. Hier brauchen wir für jedes Statement erneut den Scope bzw. die Symboltabelle, die für dieses Statement relevant ist. Damit wir die Symboltabellen dann nicht erneut aufbauen müssen, speichern wir einfach diese Information am Anfang von `resolve(stmt)` im Feld `symbols`.
+Der Nameresolver baut die Scope-Strukturen und damit die Symboltabellen während der AST-Traversierung auf und wieder ab. Wir werden später in L-If einen Typechecker hinzufügen, der als zweiter Pass nach dem Nameresolver noch einmal über den AST läuft und die Typen prüft. Hier brauchen wir für jedes Statement erneut den Scope bzw. die Symboltabelle, die für dieses Statement relevant ist. Damit wir die Symboltabellen dann nicht erneut aufbauen müssen, speichern wir einfach diese Information am Anfang von `resolve(stmt)` im Feld `symbols`.
 
-##### Name-Resolver - Traversierung für Expressions (Ausschnitt)
+##### Nameresolver - Traversierung für Expressions (Ausschnitt)
 
 In Lispy können Expressions als Teil von Statements vorkommen. In `resolve(stmt)` haben wir beispielsweise die `VarDecl` bearbeitet und für die Initialisierungs-Expression `resolve(expr)` aufgerufen.
 
@@ -5964,7 +5964,7 @@ Wie bei `resolve(stmt)` haben wir damit alle in L-Var bekannten AST-Knoten vom T
 
 ##### Implementierungsdetail: Sammeln der Daten in einer Sidetable
 
-Wir haben im `NameResolverLvar` einige auf `public` gestellte Felder gesehen: `Scope scope`, `Map<Stmt, Scope> symbols` und `Map<Expr, Resolution> decls`. Hier werden bei der Traversierung des AST im Name-Resolver Daten gesammelt, die in späteren AST-Passes (Type-Checker, Interpreter) relevant sind.
+Wir haben im `NameResolverLvar` einige auf `public` gestellte Felder gesehen: `Scope scope`, `Map<Stmt, Scope> symbols` und `Map<Expr, Resolution> decls`. Hier werden bei der Traversierung des AST im Nameresolver Daten gesammelt, die in späteren AST-Passes (Typechecker, Interpreter) relevant sind.
 
 Wir werden in späteren Sprachstufen noch weitere Daten sammeln, beispielsweise Typ-Informationen oder Informationen für die statische Namensauflösung.
 
@@ -6030,7 +6030,7 @@ Entsprechend sind im obigen Code in den `resolve()`-Methoden noch zwei weitere �
 > <details open>
 > <summary><strong>📖 Zum Nachlesen</strong></summary>
 >
-> Zur Namensauflösung kann man in ([Nystrom 2021](#ref-Nystrom2021)) in Kapitel 11 "Resolving and Binding" nachlesen. Dabei behandelt Nystrom ([2021](#ref-Nystrom2021)) die Verbindung zwischen Name-Resolver und Interpreter technisch anders als wir, aber das Grundprinzip der Namensauflösung ist ähnlich wie hier gezeigt.
+> Zur Namensauflösung kann man in ([Nystrom 2021](#ref-Nystrom2021)) in Kapitel 11 "Resolving and Binding" nachlesen. Dabei behandelt Nystrom ([2021](#ref-Nystrom2021)) die Verbindung zwischen Nameresolver und Interpreter technisch anders als wir, aber das Grundprinzip der Namensauflösung ist ähnlich wie hier gezeigt.
 >
 > Wir haben für unsere Symboltabellen die bereits vorhandenen AST-Knoten benutzt, um die Anzahl der Klassen möglichst übersichtlich zu halten. In ([Parr 2010](#ref-Parr2010)) (Kapitel 6, 7 und 8) wird eine "ordentliche" Symbols-Klassenstruktur entwickelt und für die Namensauflösung eingesetzt. Die Grundprinzipien sind wie in diesem Skript gezeigt, aber die separate Klassenstruktur bringt gewisse Vorteile mit sich.
 >
@@ -6044,8 +6044,8 @@ Entsprechend sind im obigen Code in den `resolve()`-Methoden noch zwei weitere �
 > -   k2: Ich kann den Unterschied zwischen Syntaxanalyse und semantischer Analyse erklären und typische Aufgaben der semantischen Analyse benennen.
 > -   k2: Ich kann erklären, was Scopes und lexikalische Namensauflösung sind und wie sie das Verhalten von Programmen beeinflussen.
 > -   k3: Ich kann eine Symboltabellen-Struktur für Nested Scopes in Java implementieren (inkl. `bind()` und `resolve()`) und auf einen gegebenen AST anwenden.
-> -   k3: Ich kann einen einfachen Name-Resolver entwerfen und implementieren, der beim Traversieren des AST Scopes anlegt, Namen bindet und Referenzen auflöst.
-> -   k3: Ich kann mit Hilfe einer Sidetable (z.B. `SemaInfo`) Informationen wie Scopes und Suchtiefen zwischen verschiedenen Compiler-Pässen (Name-Resolver, Interpreter) austauschen.
+> -   k3: Ich kann einen einfachen Nameresolver entwerfen und implementieren, der beim Traversieren des AST Scopes anlegt, Namen bindet und Referenzen auflöst.
+> -   k3: Ich kann mit Hilfe einer Sidetable (z.B. `SemaInfo`) Informationen wie Scopes und Suchtiefen zwischen verschiedenen Compiler-Pässen (Nameresolver, Interpreter) austauschen.
 > -   k4: Ich kann an einem gegebenen L-Var-Programm begründen, ob die Namensauflösung korrekt ist, und Fehlerfälle (z.B. Mehrfachdefinition, Zugriff auf undefinierte Namen) analysieren.
 >
 > </details>
@@ -6094,12 +6094,12 @@ Entsprechend sind im obigen Code in den `resolve()`-Methoden noch zwei weitere �
 > Diskutieren Sie in der Gruppe:
 >
 > -   Welche dieser Programme sind **semantisch** fehlerhaft in Lispy/L-Var und warum?
-> -   An welcher Stelle in Ihrem Name-Resolver würde der Fehler jeweils erkannt? (Beim `bind()`? Beim `resolve()`? In welcher Traversierungsreihenfolge?)
+> -   An welcher Stelle in Ihrem Nameresolver würde der Fehler jeweils erkannt? (Beim `bind()`? Beim `resolve()`? In welcher Traversierungsreihenfolge?)
 > -   Wie würden Sie die Fehlermeldung formulieren, damit man den Fehler möglichst schnell finden kann?
 >
 > **Reihenfolge bei `VarDecl` - zwei Varianten vergleichen**
 >
-> Betrachten Sie zwei alternative Implementierungen des `VarDecl`-Falls im Name-Resolver (Pseudocode):
+> Betrachten Sie zwei alternative Implementierungen des `VarDecl`-Falls im Nameresolver (Pseudocode):
 >
 > ``` java
 > case VarDecl(var name, var type, var init) -> {
@@ -6143,7 +6143,7 @@ Entsprechend sind im obigen Code in den `resolve()`-Methoden noch zwei weitere �
 >
 > In L-Var erweitern wir den Interpreter um Anweisungen (Statements) und modellieren dazu den Laufzeitzustand mit sogenannten Environments. Ein solches `Env` steht für einen lexikalischen Scope zur Laufzeit und enthält eine Zuordnung von Namen zu Werten sowie einen Zeiger auf das Eltern-Environment. Beim Betreten eines neuen Blocks (`BlockStmt`) erzeugen wir ein neues `Env` mit dem bisherigen Environment als Eltern, beim Verlassen setzen wir `env` wieder auf das vorherige Environment zurück.
 >
-> Variablen werden über `VarDecl` im aktuellen Environment definiert: Wir werten die Initialisierungsausdrücke aus und speichern den resultierenden Wert unter dem Variablennamen im aktuellen Environment. Lesezugriffe auf Variablen benutzen nicht mehr eine rekursive Suche durch die Environment-Struktur nach "oben", sondern greifen mithilfe der im Name-Resolver vorberechneten Tiefe gezielt auf das passende Environment zu. Der Name-Resolver hat bereits geprüft, ob Namen definiert und sichtbar sind und ob es keine Mehrfachdefinitionen gibt, sodass der Interpreter hier keine aufwändige Fehlerprüfung mehr benötigt.
+> Variablen werden über `VarDecl` im aktuellen Environment definiert: Wir werten die Initialisierungsausdrücke aus und speichern den resultierenden Wert unter dem Variablennamen im aktuellen Environment. Lesezugriffe auf Variablen benutzen nicht mehr eine rekursive Suche durch die Environment-Struktur nach "oben", sondern greifen mithilfe der im Nameresolver vorberechneten Tiefe gezielt auf das passende Environment zu. Der Nameresolver hat bereits geprüft, ob Namen definiert und sichtbar sind und ob es keine Mehrfachdefinitionen gibt, sodass der Interpreter hier keine aufwändige Fehlerprüfung mehr benötigt.
 >
 > Expressions werten wir weiterhin mit `eval(expr)` aus, Statements mit einer neuen Methode `exec(stmt)`. Ein Programm in L-Var ist eine Liste von Statements; beim Interpretieren durchlaufen wir alle Statements und merken uns den Wert der jeweils letzten ausgewerteten Expression (`ExprStmt`). Damit trennen wir klar zwischen statischer Namensauflösung mit `Scope` und dynamischer Ausführung mit `Env`, obwohl beide Strukturen äußerlich ähnlich aussehen.
 >
@@ -6243,9 +6243,9 @@ public record Env(Env parent, Map<String, Value> values) {
     -   Definieren von Namen mit `define()`
     -   Abfrage von Werten mit `get()`
 
-Hier modellieren wir die Semantik von Lispy mit. Ein Name (Variable, ...) kann nur genau einmal pro Scope definiert werden - Mehrfachdefinitionen stellen einen Fehler dar. Das haben wir bereits in einem früheren Pass (Name-Resolver) geprüft, deshalb können wir hier das Definieren eines Namens in `define()` einfach halten. Das Definieren eines Namens (hier einer Variablen) passiert immer im aktuellen Scope/Environment.
+Hier modellieren wir die Semantik von Lispy mit. Ein Name (Variable, ...) kann nur genau einmal pro Scope definiert werden - Mehrfachdefinitionen stellen einen Fehler dar. Das haben wir bereits in einem früheren Pass (Nameresolver) geprüft, deshalb können wir hier das Definieren eines Namens in `define()` einfach halten. Das Definieren eines Namens (hier einer Variablen) passiert immer im aktuellen Scope/Environment.
 
-Für den Abruf eines Wertes zu einem Namen mit `get()` nutzen wir die im früheren Pass (Name-Resolver) berechnete Tiefeninformation: Dort hatten wir bereits für jeden Namen (a) geprüft, ob dieser vom aktuellen Scope aus sichtbar ist, und (b) berechnet, wie viele Schritte (Scopes) man nach "oben" gehen muss. Eine `depth = 0` bedeutet dabei das aktuelle Environment, `depth = 1` das direkte Eltern-Environment usw. - genau mit dieser Konvention hat der Name-Resolver die Tiefen berechnet. Diese Information nutzen wir jetzt: Wir suchen uns nicht mehr rekursiv durch die Environments nach "oben" (wie in `Scope#resolve()`), sondern lassen uns gezielt das passende (Eltern-) Environment geben und rufen dort in der Hashmap `values` den gespeicherten Wert ab. Dass der Name vorhanden ist und in dieser "Tiefe", hatten wir bereits im Name-Resolver geprüft und müssen das hier nicht wiederholen.
+Für den Abruf eines Wertes zu einem Namen mit `get()` nutzen wir die im früheren Pass (Nameresolver) berechnete Tiefeninformation: Dort hatten wir bereits für jeden Namen (a) geprüft, ob dieser vom aktuellen Scope aus sichtbar ist, und (b) berechnet, wie viele Schritte (Scopes) man nach "oben" gehen muss. Eine `depth = 0` bedeutet dabei das aktuelle Environment, `depth = 1` das direkte Eltern-Environment usw. - genau mit dieser Konvention hat der Nameresolver die Tiefen berechnet. Diese Information nutzen wir jetzt: Wir suchen uns nicht mehr rekursiv durch die Environments nach "oben" (wie in `Scope#resolve()`), sondern lassen uns gezielt das passende (Eltern-) Environment geben und rufen dort in der Hashmap `values` den gespeicherten Wert ab. Dass der Name vorhanden ist und in dieser "Tiefe", hatten wir bereits im Nameresolver geprüft und müssen das hier nicht wiederholen.
 
 Wir haben eine *immutable* Semantik in Lispy, d.h. Variablen können im Laufe ihres Lebens **keine** neuen Werte zugewiesen werden. Deshalb müssen wir in `Env` keine Möglichkeit zum Ändern bereits gebundener Werte implementieren.
 
@@ -6259,12 +6259,12 @@ Wir haben eine *immutable* Semantik in Lispy, d.h. Variablen können im Laufe ih
 >
 > ###### Zusammenspiel semantische Analyse und Interpretation
 >
-> Die Prüfung der aufgezählten Fehlerzustände ist bereits im Name-Resolver (`NameResolverLvar` in Verbindung mit `Scope`) erfolgt! Dort haben wir bereits geprüft:
+> Die Prüfung der aufgezählten Fehlerzustände ist bereits im Nameresolver (`NameResolverLvar` in Verbindung mit `Scope`) erfolgt! Dort haben wir bereits geprüft:
 >
 > -   ob ein Name doppelt definiert (gebunden) werden soll: bei der Behandlung von `VarDecl` mit `Scope#bind()`
 > -   ob ein Name vom aktuellen Scope/Environment aus sichtbar ist: bei der Behandlung von `VarExpr` mit `Scope#resolve()`
 >
-> Für jedes `define()` und `get()` hier im Interpreter bzw. Environment haben wir (wenn wir alles richtig gemacht haben) bereits **vorher** im Name-Resolver und Symboltabelle ein entsprechendes `bind()` und `resolve()` geprüft.
+> Für jedes `define()` und `get()` hier im Interpreter bzw. Environment haben wir (wenn wir alles richtig gemacht haben) bereits **vorher** im Nameresolver und Symboltabelle ein entsprechendes `bind()` und `resolve()` geprüft.
 >
 > **Deshalb braucht der Code für `Env` für diese Punkte keine extra Fehlerprüfungen!**
 >
@@ -6310,7 +6310,7 @@ Wir haben eine *immutable* Semantik in Lispy, d.h. Variablen können im Laufe ih
 >
 > -   `Scope` ist eine **statische** Sicht auf die Sichtbarkeitsbereiche, d.h. sie hängt **nur von der Quelltextstruktur** ab, nicht vom tatsächlichen Programmverlauf.
 >
->     In einem `Scope`-Objekt ordnen wir während der semantischen Analyse jedem im Scope sichtbaren Namen genau seinen Deklarationsknoten (`Stmt`) im AST zu. Wir bauen mit `Scope` die Symboltabellenstruktur im Name-Resolver auf. Dabei betreten wir jeden Scope im Quelltext (AST), beispielsweise das `let`-with-Scopes (oder später in L-Fun den Funktionskörper) und prüfen, ob wir semantischen Regeln der Sprache Lispy eingehalten wurden: Sind alle Namen sichtbar (ggf. über die Eltern-Beziehung bis zum globalen Scope hoch), werden keine Namen im selben Scope mehrfach definiert, ist der Name bei einem Lesevorgang bereits vorher definiert worden? Entsprechend speichern wir zu einem Namen die Information der Definition, also den `Stmt`-Knoten des AST, der zu diesem Namen gehört. Wir werden später in L-Fun sehen, dass wir zwar die lokalen Variablen im Funktionskörper ganz normal auflösen, aber keine Funktionsaufrufe verfolgen! **Wir interpretieren in der semantischen Analyse keine Anweisungen oder Ausdrücke, sondern prüfen nur die Sichtbarkeiten.**
+>     In einem `Scope`-Objekt ordnen wir während der semantischen Analyse jedem im Scope sichtbaren Namen genau seinen Deklarationsknoten (`Stmt`) im AST zu. Wir bauen mit `Scope` die Symboltabellenstruktur im Nameresolver auf. Dabei betreten wir jeden Scope im Quelltext (AST), beispielsweise das `let`-with-Scopes (oder später in L-Fun den Funktionskörper) und prüfen, ob wir semantischen Regeln der Sprache Lispy eingehalten wurden: Sind alle Namen sichtbar (ggf. über die Eltern-Beziehung bis zum globalen Scope hoch), werden keine Namen im selben Scope mehrfach definiert, ist der Name bei einem Lesevorgang bereits vorher definiert worden? Entsprechend speichern wir zu einem Namen die Information der Definition, also den `Stmt`-Knoten des AST, der zu diesem Namen gehört. Wir werden später in L-Fun sehen, dass wir zwar die lokalen Variablen im Funktionskörper ganz normal auflösen, aber keine Funktionsaufrufe verfolgen! **Wir interpretieren in der semantischen Analyse keine Anweisungen oder Ausdrücke, sondern prüfen nur die Sichtbarkeiten.**
 >
 > -   `Env` ist die **dynamische** Sicht auf die Sichtbarkeitsbereiche.
 >
@@ -6444,7 +6444,7 @@ protected Value defaultFor(Type t) {
 }
 ```
 
-Als Typ kann in L-Var nur ein `int` vorkommen, mehr erlaubt die Grammatik nicht. Später werden wir noch weitere Typen ergänzen und in einem weiteren AST-Pass vor dem Interpreter prüfen - das ist der sogenannte "Type Checker". Für den Interpreter spielt der Typ an sich aber keine weitere Rolle - wir werten die Initialisierungsexpression aus oder nutzen alternativ einen typabhängigen Defaultwert, und der dabei entstehende Wert passt zum Typ der Variablen, anderenfalls hätte der Type-Checker einen Fehler gemeldet.
+Als Typ kann in L-Var nur ein `int` vorkommen, mehr erlaubt die Grammatik nicht. Später werden wir noch weitere Typen ergänzen und in einem weiteren AST-Pass vor dem Interpreter prüfen - das ist der sogenannte "Typechecker". Für den Interpreter spielt der Typ an sich aber keine weitere Rolle - wir werten die Initialisierungsexpression aus oder nutzen alternativ einen typabhängigen Defaultwert, und der dabei entstehende Wert passt zum Typ der Variablen, anderenfalls hätte der Typechecker einen Fehler gemeldet.
 
 > [!TIP]
 >
@@ -6484,7 +6484,7 @@ protected Value eval(Expr expr) {
 
 Wenn wir eine Variable lesen wollen, beispielsweise in `(+ a b)`, dann taucht das als `VarExpr` im AST auf. Jede `VarExpr` kapselt dabei den Namen der Variablen (`a`, `b`).
 
-Wir haben vor dem Interpreter den Name-Resolver laufen lassen. Der hat (a) geprüft, ob im aktuellen Scope dieser Name sichtbar ist, und (b) berechnet, wie viele Schritte (Scopes) man nach "oben" gehen muss.
+Wir haben vor dem Interpreter den Nameresolver laufen lassen. Der hat (a) geprüft, ob im aktuellen Scope dieser Name sichtbar ist, und (b) berechnet, wie viele Schritte (Scopes) man nach "oben" gehen muss.
 
 Im Interpreter können wir diese Tiefeninformation aus dem Sidetable abrufen, und dann vom aktuellen Environment entsprechend viele Schritte nach "oben" gehen und dort auf die Variable zugreifen und den dort gespeicherten Wert zurückliefern.
 
@@ -6492,7 +6492,7 @@ Im Interpreter können wir diese Tiefeninformation aus dem Sidetable abrufen, un
 >
 > ###### Zusammenspiel semantische Analyse und Interpretation
 >
-> Auch hier gilt: Die notwendigen Prüfungen sind bereits im Name-Resolver (`NameResolverLvar` in Verbindung mit `Scope`) erfolgt! Wenn es dabei einen Fehler gegeben hätte, wären wir nicht im Interpreter angekommen. Beispielsweise wenn die referenzierte Variable nicht sichtbar wäre vom aktuellen Scope aus, dann hätte das der Name-Resolver bereits vorher festgestellt.
+> Auch hier gilt: Die notwendigen Prüfungen sind bereits im Nameresolver (`NameResolverLvar` in Verbindung mit `Scope`) erfolgt! Wenn es dabei einen Fehler gegeben hätte, wären wir nicht im Interpreter angekommen. Beispielsweise wenn die referenzierte Variable nicht sichtbar wäre vom aktuellen Scope aus, dann hätte das der Nameresolver bereits vorher festgestellt.
 >
 > **Deshalb brauchen wir hier keine extra Fehlerprüfungen!**
 >
@@ -6515,7 +6515,7 @@ Im Interpreter können wir diese Tiefeninformation aus dem Sidetable abrufen, un
     -   nach dem Block `env` auf `parent` zurücksetzen
 -   `VarDecl`: Initialisierung evaluieren, Name und Wert im aktuellen `Env` mit `define(name, value)` eintragen
 -   `VarExpr`:
-    -   über vom Name-Resolver berechnete Tiefe das passende `Env` finden, und
+    -   über vom Nameresolver berechnete Tiefe das passende `Env` finden, und
     -   Wert mit `get(name, depth)` lesen
 
 > [!TIP]
@@ -6523,7 +6523,7 @@ Im Interpreter können wir diese Tiefeninformation aus dem Sidetable abrufen, un
 > <details open>
 > <summary><strong>📖 Zum Nachlesen</strong></summary>
 >
-> Zur Interpretation von Statements kann man in ([Nystrom 2021](#ref-Nystrom2021)) in Kapitel 8 "Statements and State" nachlesen, dort noch ohne Tiefeninformation. In Kapitel 11 "Resolving and Binding" wird dann die Namensauflösung und Berechnung der Tiefeninformation eingeführt. Dabei behandelt Nystrom ([2021](#ref-Nystrom2021)) die Verbindung zwischen Name-Resolver und Interpreter technisch anders als wir, aber das Grundprinzip der Namensauflösung ist ähnlich wie hier gezeigt.
+> Zur Interpretation von Statements kann man in ([Nystrom 2021](#ref-Nystrom2021)) in Kapitel 8 "Statements and State" nachlesen, dort noch ohne Tiefeninformation. In Kapitel 11 "Resolving and Binding" wird dann die Namensauflösung und Berechnung der Tiefeninformation eingeführt. Dabei behandelt Nystrom ([2021](#ref-Nystrom2021)) die Verbindung zwischen Nameresolver und Interpreter technisch anders als wir, aber das Grundprinzip der Namensauflösung ist ähnlich wie hier gezeigt.
 >
 > </details>
 
@@ -6536,7 +6536,7 @@ Im Interpreter können wir diese Tiefeninformation aus dem Sidetable abrufen, un
 > -   k2: Ich kann beschreiben, wie lexikalische Scopes zur Laufzeit durch verschachtelte Environments modelliert werden
 > -   k3: Ich kann eine `Env`-Struktur in Java implementieren, die Namen und Werte mit Eltern-Environments verwaltet
 > -   k3: Ich kann einen bestehenden Ausdrucksinterpreter um die Ausführung von Statements mit `exec(Stmt)` erweitern
-> -   k3: Ich kann Variablenzugriffe (`VarExpr`) so implementieren, dass die vom Name-Resolver berechnete Tiefe zur Auswahl des richtigen Environments verwendet wird
+> -   k3: Ich kann Variablenzugriffe (`VarExpr`) so implementieren, dass die vom Nameresolver berechnete Tiefe zur Auswahl des richtigen Environments verwendet wird
 > -   k4: Ich kann anhand eines gegebenen Programms den Zustand des Environments zu ausgewählten Programmpunkten analysieren und begründen
 >
 > </details>
@@ -6574,7 +6574,7 @@ Im Interpreter können wir diese Tiefeninformation aus dem Sidetable abrufen, un
 >
 > Für diese Neuzuweisung von Namen in Mini-C++ kann man sich eine Methode `void assign(String name, Value value, int depth)` definieren, die analog zu `get()` das Elternenvironment in der Tiefe `depth` aufsucht und dort dem Namen `name` den neuen Wert `value` zuweist. Skizzieren Sie diese Methode.
 >
-> Beachten Sie die Semantik: Bei einer Zuweisung wie `c = 42;` muss die Variable vom aktuellen Scope aus sichtbar sein, aber sie muss nicht im aktuellen Scope selbst definiert sein. Im Name-Resolver hatten wir bereits die Sichtbarkeit geprüft und berechnet, wie viele Schritte man in der Scope-/Environment-Kette nach "oben" gehen muss bis zum Scope/Environment, in dem dieser Name definiert wurde. Nutzen Sie diese Information.
+> Beachten Sie die Semantik: Bei einer Zuweisung wie `c = 42;` muss die Variable vom aktuellen Scope aus sichtbar sein, aber sie muss nicht im aktuellen Scope selbst definiert sein. Im Nameresolver hatten wir bereits die Sichtbarkeit geprüft und berechnet, wie viele Schritte man in der Scope-/Environment-Kette nach "oben" gehen muss bis zum Scope/Environment, in dem dieser Name definiert wurde. Nutzen Sie diese Information.
 >
 > **Mini-C++: Implementieren von `AssignStmt` im Interpreter**
 >
@@ -6582,9 +6582,9 @@ Im Interpreter können wir diese Tiefeninformation aus dem Sidetable abrufen, un
 >
 > Welche Elemente hat ein `AssignStmt`-Knoten (wie sah der entsprechende Teil der konkreten und abstrakten Syntax aus)? Gab es Einschränkungen für die linke Seite der Zuweisung? Wie sollte die Zuweisung durchgeführt werden?
 >
-> **Fehlerfälle - Was passiert, wenn der Name-Resolver "versagt"?**
+> **Fehlerfälle - Was passiert, wenn der Nameresolver "versagt"?**
 >
-> Angenommen, in Ihrem L-Var-Compiler gäbe es (hypothetisch) einen Bug im Name-Resolver, sodass für einige `VarExpr`-Knoten keine oder eine falsche Tiefe in `sema.decls` eingetragen wird.
+> Angenommen, in Ihrem L-Var-Compiler gäbe es (hypothetisch) einen Bug im Nameresolver, sodass für einige `VarExpr`-Knoten keine oder eine falsche Tiefe in `sema.decls` eingetragen wird.
 >
 > 1.  Diskutieren Sie anhand eines kleinen Beispiels:
 >
@@ -6628,11 +6628,11 @@ Im Interpreter können wir diese Tiefeninformation aus dem Sidetable abrufen, un
 > <details open>
 > <summary><strong>🎯 TL;DR</strong></summary>
 >
-> In L-Var fügen wir zu Lispy Variablen und Blöcke mit eigenen Scopes hinzu. Ein L-Var-Programm durchläuft eine feste Pipeline: Quelltext $\to$ Lexer/Parser (ANTLR) $\to$ Parse-Tree $\to$ AST-Builder $\to$ AST $\to$ Name-Resolver $\to$ Interpreter.
+> In L-Var fügen wir zu Lispy Variablen und Blöcke mit eigenen Scopes hinzu. Ein L-Var-Programm durchläuft eine feste Pipeline: Quelltext $\to$ Lexer/Parser (ANTLR) $\to$ Parse-Tree $\to$ AST-Builder $\to$ AST $\to$ Nameresolver $\to$ Interpreter.
 >
 > Der AST-Builder für L-Var (`LispyAstBuilderLvar`) erweitert den AST-Builder aus L-Expr und übersetzt den Parse-Tree in unsere abstrakte Syntax (AST).
 >
-> Der Name-Resolver (`NameResolverLvar`) läuft als erster Pass über den AST, verwaltet Scopes, prüft die Gültigkeit von Namen und trägt in den Sidetable `SemaInfo` unter anderem die Symboltabellen als auch die Tiefeninformationen ein.
+> Der Nameresolver (`NameResolverLvar`) läuft als erster Pass über den AST, verwaltet Scopes, prüft die Gültigkeit von Namen und trägt in den Sidetable `SemaInfo` unter anderem die Symboltabellen als auch die Tiefeninformationen ein.
 >
 > Im Interpreter (`InterpreterLvar`) als letztem Pass über den AST evaluieren wir nun nicht nur Ausdrücke, sondern führen nun auch Statements aus und verwalten zur Laufzeit verschachtelte Environments (`Env`). Bei lesenden Variablenzugriffen nutzt der Interpreter die im Resolver berechneten Tiefeninformationen, um gezielt das richtige Environment auszuwählen, ohne zur Laufzeit rekursiv suchen zu müssen.
 >
@@ -6661,7 +6661,7 @@ Im Interpreter können wir diese Tiefeninformation aus dem Sidetable abrufen, un
     -   Parse-Tree $\to$ AST: `LispyAstBuilderLvar`
         -   `class LispyAstBuilderLvar extends LispyAstBuilderLexpr`
         -   Visitor-Pattern
-3.  **Name-Resolver**:
+3.  **Nameresolver**:
     -   `Scope`: **statische** Sicht (Namen $\to$ Deklarationen = Symboltabelle)
     -   AST $\to$ `SemaInfo` (Sidetable), gefüllt mit:
         -   `Map<Stmt, Scope> symbols`: Statement $\to$ Scope (Symboltabellen)
@@ -6729,11 +6729,11 @@ Das folgende Muster wird uns in L-If, L-Fun, L-Class usw. begleiten:
 
 1.  **Konkrete Syntax** erweitern (ANTLR)
 2.  **Abstrakte Syntax** erweitern (AST, AST-Builder)
-3.  **Name-Resolver**:
+3.  **Nameresolver**:
     -   erster AST-Pass, baut Symboltabellen auf
     -   neue Prüfungen, neue Scopes (z.B. Funktions-Scopes, Klassen-Scopes)
     -   zusätzliche Einträge in `SemaInfo` (z.B. Funktions-Typen, Klasseninfos)
-4.  **Type-Checker**:
+4.  **Typechecker**:
     -   weiterer AST-Pass
     -   Prüfung der Typen, statische vs. dynamische Polymorphie, ...
 5.  **Interpreter**:
@@ -7593,7 +7593,7 @@ Betrachten Sie das folgende L-Var-Programm:
   (+ x y))
 ```
 
-Skizzieren Sie die Arbeit des Name-Resolvers:
+Skizzieren Sie die Arbeit des Nameresolvers:
 
 1.  Zeichnen Sie den Scope-Baum und tragen Sie in jeden Scope die dort definierten Variablen ein.
 2.  Gehen Sie die Statements und Expressions in der Reihenfolge durch, in der der Resolver sie besucht. Notieren Sie dabei, wann ein neuer Scope betreten und wieder verlassen wird.
@@ -7602,7 +7602,7 @@ Skizzieren Sie die Arbeit des Name-Resolvers:
 
 #### A5.2: L-Var: `NameResolverLvar#resolve()` ergänzen (\*)
 
-Sie haben im Skript für L-Var den Name-Resolver `NameResolverLvar` kennengelernt. Dabei wurde die Implementierung für die AST-Knoten `ExprStmt` (`Stmt`) sowie `SubExpr`, `MulExpr` und `DivExpr` (alle drei `Expr`) nicht gezeigt.
+Sie haben im Skript für L-Var den Nameresolver `NameResolverLvar` kennengelernt. Dabei wurde die Implementierung für die AST-Knoten `ExprStmt` (`Stmt`) sowie `SubExpr`, `MulExpr` und `DivExpr` (alle drei `Expr`) nicht gezeigt.
 
 <details>
 
@@ -7667,7 +7667,7 @@ Betrachten Sie erneut das Programm von oben:
   (+ x y))
 ```
 
-Der Name-Resolver hat für jede `VarExpr` eine Tiefe berechnet. Der Interpreter verwendet diese Tiefe, um vom aktuellen `Env` aus das passende Environment auszuwählen.
+Der Nameresolver hat für jede `VarExpr` eine Tiefe berechnet. Der Interpreter verwendet diese Tiefe, um vom aktuellen `Env` aus das passende Environment auszuwählen.
 
 1.  Skizzieren Sie die Environments während der Ausführung schrittweise.
 2.  Erklären Sie anhand des inneren `(+ x y)`, warum `x` und `y` über unterschiedliche Tiefen aufgelöst werden.
@@ -7722,7 +7722,7 @@ Wir erweitern **C-Expr aus dem letzten Übungsblatt zu C-Var**. Dabei ergänzen 
 > -   Variablenzugriffe werden lexikalisch aufgelöst.
 > -   Es darf keine Zugriffe (lesend, schreibend) auf nicht sichtbare Variablen geben.
 > -   Zuweisungen dürfen in C-Var nur an Variablen erfolgen.
-> -   Der Name-Resolver speichert für jede Variablenreferenz (auch für die Zielvariable einer Zuweisung!) die Tiefe, die der Interpreter später zum Zugriff auf das passende Environment verwendet.
+> -   Der Nameresolver speichert für jede Variablenreferenz (auch für die Zielvariable einer Zuweisung!) die Tiefe, die der Interpreter später zum Zugriff auf das passende Environment verwendet.
 > -   Ein C-Var-Programm besteht aus einer **Folge von Statements**.
 > -   **Abweichungen** vom "echten" C++:
 >     -   Zuweisungen ergeben in Mini-C++ keinen Wert (sind also Statements und nicht Expressions).
@@ -7759,7 +7759,7 @@ Ergänzen Sie an geeigneten Stellen `std::cout`-Ausgaben, sodass die Werte vor u
 
 4.  Leiten Sie Ihren C-Expr-AST-Builder zu einem **C-Var-AST-Builder** ab. Überschreiben Sie die benötigten `visitXYZ()`-Methoden und erläutern Sie kurz, welche bisherigen Methoden Sie weiterverwenden können.
 
-##### Schritt 3: Name-Resolver und Scopes
+##### Schritt 3: Nameresolver und Scopes
 
 Implementieren Sie einen `NameResolverCvar`. Orientieren Sie sich am Vorgehen im Skript.
 
@@ -7788,7 +7788,7 @@ int x = 1;
 
 Prüfen Sie für diese Tests, ob die richtigen Namen im richtigen Scope gebunden wurden und die korrekte Tiefeninformation berechnet wurde.
 
-Erstellen Sie außerdem noch **Negativtests**: Welche Eingaben sollte der Name-Resolver zurückweisen?
+Erstellen Sie außerdem noch **Negativtests**: Welche Eingaben sollte der Nameresolver zurückweisen?
 
 ##### Schritt 4: Interpreter und Environments
 
@@ -7884,13 +7884,13 @@ Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
 **Exceptions:**
 
--   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
--   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
--   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
--   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
 -   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
--   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
+-   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
 -   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
 -   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
+-   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
+-   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
+-   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
+-   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 016d5f4 2026-11-28 lvar: add new screencasts (pipeline)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 449aabe 2026-12-01 unify spelling: use Integerwert everywhere<br></sub></sup></p></blockquote>

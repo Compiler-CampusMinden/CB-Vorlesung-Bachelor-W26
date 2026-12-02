@@ -14,7 +14,7 @@ Betrachten Sie das folgende L-Var-Programm:
   (+ x y))
 ```
 
-Skizzieren Sie die Arbeit des Name-Resolvers:
+Skizzieren Sie die Arbeit des Nameresolvers:
 
 1.  Zeichnen Sie den Scope-Baum und tragen Sie in jeden Scope die dort definierten Variablen ein.
 2.  Gehen Sie die Statements und Expressions in der Reihenfolge durch, in der der Resolver sie besucht. Notieren Sie dabei, wann ein neuer Scope betreten und wieder verlassen wird.
@@ -23,7 +23,7 @@ Skizzieren Sie die Arbeit des Name-Resolvers:
 
 ## A5.2: L-Var: `NameResolverLvar#resolve()` ergänzen (\*)
 
-Sie haben im Skript für L-Var den Name-Resolver `NameResolverLvar` kennengelernt. Dabei wurde die Implementierung für die AST-Knoten `ExprStmt` (`Stmt`) sowie `SubExpr`, `MulExpr` und `DivExpr` (alle drei `Expr`) nicht gezeigt.
+Sie haben im Skript für L-Var den Nameresolver `NameResolverLvar` kennengelernt. Dabei wurde die Implementierung für die AST-Knoten `ExprStmt` (`Stmt`) sowie `SubExpr`, `MulExpr` und `DivExpr` (alle drei `Expr`) nicht gezeigt.
 
 <details>
 
@@ -88,7 +88,7 @@ Betrachten Sie erneut das Programm von oben:
   (+ x y))
 ```
 
-Der Name-Resolver hat für jede `VarExpr` eine Tiefe berechnet. Der Interpreter verwendet diese Tiefe, um vom aktuellen `Env` aus das passende Environment auszuwählen.
+Der Nameresolver hat für jede `VarExpr` eine Tiefe berechnet. Der Interpreter verwendet diese Tiefe, um vom aktuellen `Env` aus das passende Environment auszuwählen.
 
 1.  Skizzieren Sie die Environments während der Ausführung schrittweise.
 2.  Erklären Sie anhand des inneren `(+ x y)`, warum `x` und `y` über unterschiedliche Tiefen aufgelöst werden.
@@ -143,7 +143,7 @@ Wir erweitern **C-Expr aus dem letzten Übungsblatt zu C-Var**. Dabei ergänzen 
 > -   Variablenzugriffe werden lexikalisch aufgelöst.
 > -   Es darf keine Zugriffe (lesend, schreibend) auf nicht sichtbare Variablen geben.
 > -   Zuweisungen dürfen in C-Var nur an Variablen erfolgen.
-> -   Der Name-Resolver speichert für jede Variablenreferenz (auch für die Zielvariable einer Zuweisung!) die Tiefe, die der Interpreter später zum Zugriff auf das passende Environment verwendet.
+> -   Der Nameresolver speichert für jede Variablenreferenz (auch für die Zielvariable einer Zuweisung!) die Tiefe, die der Interpreter später zum Zugriff auf das passende Environment verwendet.
 > -   Ein C-Var-Programm besteht aus einer **Folge von Statements**.
 > -   **Abweichungen** vom "echten" C++:
 >     -   Zuweisungen ergeben in Mini-C++ keinen Wert (sind also Statements und nicht Expressions).
@@ -180,7 +180,7 @@ Ergänzen Sie an geeigneten Stellen `std::cout`-Ausgaben, sodass die Werte vor u
 
 4.  Leiten Sie Ihren C-Expr-AST-Builder zu einem **C-Var-AST-Builder** ab. Überschreiben Sie die benötigten `visitXYZ()`-Methoden und erläutern Sie kurz, welche bisherigen Methoden Sie weiterverwenden können.
 
-### Schritt 3: Name-Resolver und Scopes
+### Schritt 3: Nameresolver und Scopes
 
 Implementieren Sie einen `NameResolverCvar`. Orientieren Sie sich am Vorgehen im Skript.
 
@@ -209,7 +209,7 @@ int x = 1;
 
 Prüfen Sie für diese Tests, ob die richtigen Namen im richtigen Scope gebunden wurden und die korrekte Tiefeninformation berechnet wurde.
 
-Erstellen Sie außerdem noch **Negativtests**: Welche Eingaben sollte der Name-Resolver zurückweisen?
+Erstellen Sie außerdem noch **Negativtests**: Welche Eingaben sollte der Nameresolver zurückweisen?
 
 ### Schritt 4: Interpreter und Environments
 
@@ -242,4 +242,4 @@ Was passiert bei der Namensauflösung des `x` im Initialisierungsausdruck? Vergl
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> a73f193 2026-11-28 lvar: improve sidetable (sheet 05)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 7929bef 2026-12-01 unify spelling: use Nameresolver everywhere<br></sub></sup></p></blockquote>

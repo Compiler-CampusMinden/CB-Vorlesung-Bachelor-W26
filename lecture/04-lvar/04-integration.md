@@ -5,11 +5,11 @@
 > <details open>
 > <summary><strong>🎯 TL;DR</strong></summary>
 >
-> In L-Var fügen wir zu Lispy Variablen und Blöcke mit eigenen Scopes hinzu. Ein L-Var-Programm durchläuft eine feste Pipeline: Quelltext $\to$ Lexer/Parser (ANTLR) $\to$ Parse-Tree $\to$ AST-Builder $\to$ AST $\to$ Name-Resolver $\to$ Interpreter.
+> In L-Var fügen wir zu Lispy Variablen und Blöcke mit eigenen Scopes hinzu. Ein L-Var-Programm durchläuft eine feste Pipeline: Quelltext $\to$ Lexer/Parser (ANTLR) $\to$ Parse-Tree $\to$ AST-Builder $\to$ AST $\to$ Nameresolver $\to$ Interpreter.
 >
 > Der AST-Builder für L-Var (`LispyAstBuilderLvar`) erweitert den AST-Builder aus L-Expr und übersetzt den Parse-Tree in unsere abstrakte Syntax (AST).
 >
-> Der Name-Resolver (`NameResolverLvar`) läuft als erster Pass über den AST, verwaltet Scopes, prüft die Gültigkeit von Namen und trägt in den Sidetable `SemaInfo` unter anderem die Symboltabellen als auch die Tiefeninformationen ein.
+> Der Nameresolver (`NameResolverLvar`) läuft als erster Pass über den AST, verwaltet Scopes, prüft die Gültigkeit von Namen und trägt in den Sidetable `SemaInfo` unter anderem die Symboltabellen als auch die Tiefeninformationen ein.
 >
 > Im Interpreter (`InterpreterLvar`) als letztem Pass über den AST evaluieren wir nun nicht nur Ausdrücke, sondern führen nun auch Statements aus und verwalten zur Laufzeit verschachtelte Environments (`Env`). Bei lesenden Variablenzugriffen nutzt der Interpreter die im Resolver berechneten Tiefeninformationen, um gezielt das richtige Environment auszuwählen, ohne zur Laufzeit rekursiv suchen zu müssen.
 >
@@ -38,7 +38,7 @@
     -   Parse-Tree $\to$ AST: `LispyAstBuilderLvar`
         -   `class LispyAstBuilderLvar extends LispyAstBuilderLexpr`
         -   Visitor-Pattern
-3.  **Name-Resolver**:
+3.  **Nameresolver**:
     -   `Scope`: **statische** Sicht (Namen $\to$ Deklarationen = Symboltabelle)
     -   AST $\to$ `SemaInfo` (Sidetable), gefüllt mit:
         -   `Map<Stmt, Scope> symbols`: Statement $\to$ Scope (Symboltabellen)
@@ -106,11 +106,11 @@ Das folgende Muster wird uns in L-If, L-Fun, L-Class usw. begleiten:
 
 1.  **Konkrete Syntax** erweitern (ANTLR)
 2.  **Abstrakte Syntax** erweitern (AST, AST-Builder)
-3.  **Name-Resolver**:
+3.  **Nameresolver**:
     -   erster AST-Pass, baut Symboltabellen auf
     -   neue Prüfungen, neue Scopes (z.B. Funktions-Scopes, Klassen-Scopes)
     -   zusätzliche Einträge in `SemaInfo` (z.B. Funktions-Typen, Klasseninfos)
-4.  **Type-Checker**:
+4.  **Typechecker**:
     -   weiterer AST-Pass
     -   Prüfung der Typen, statische vs. dynamische Polymorphie, ...
 5.  **Interpreter**:
@@ -226,4 +226,4 @@ Das folgende Muster wird uns in L-If, L-Fun, L-Class usw. begleiten:
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 016d5f4 2026-11-28 lvar: add new screencasts (pipeline)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 4615dfd 2026-12-01 unify spelling: use Typechecker everywhere<br></sub></sup></p></blockquote>

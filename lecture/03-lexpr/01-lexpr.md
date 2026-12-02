@@ -74,7 +74,7 @@ Wir bleiben bei **Integer-Ausdrücken**, fügen aber Multiplikation und Division
     lexpr ::= eform EOF
     ```
 
-Die Grundidee in Lispy ist: Wir fügen einfach zwei weitere Alternativen für die `eform`-Regel mit neuen Operatoren hinzu. Semantisch bleiben wir bei Integer-Werten und mehrstelligen Operationen.
+Die Grundidee in Lispy ist: Wir fügen einfach zwei weitere Alternativen für die `eform`-Regel mit neuen Operatoren hinzu. Semantisch bleiben wir bei Integerwerten und mehrstelligen Operationen.
 
 > [!IMPORTANT]
 >
@@ -340,4 +340,4 @@ Beispiele:
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 4c9fcac 2026-11-23 lexpr: improve code snippets (lexpr)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 6832bea 2026-12-01 unify spelling: use Integerwerte everywhere<br></sub></sup></p></blockquote>

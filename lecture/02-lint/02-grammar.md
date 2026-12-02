@@ -191,7 +191,7 @@ Mit der abstrakten Grammatik beschreiben wir den *abstract syntax tree* (**AST**
 >
 > Mit `Int` ist ein Integer-Datentyp gemeint, d.h. wir könnten das in Java entweder als `int` oder als `Integer` schreiben.
 >
-> Wir werden später Listen benötigen. Diese werden mit `[]` ausgedrückt, d.h. `[Int]` würde eine Liste mit Integer-Werten bedeuten.
+> Wir werden später Listen benötigen. Diese werden mit `[]` ausgedrückt, d.h. `[Int]` würde eine Liste mit Integerwerten bedeuten.
 
 ## Beispiel abstrakte Syntax (AST)
 
@@ -413,4 +413,4 @@ Hier konstruieren wir den AST für `(- (+ 1 2) 3)` von Hand in Java. Das ist wic
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> b7ac8e6 2026-11-03 lint: add screencast (grammar)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 6832bea 2026-12-01 unify spelling: use Integerwerte everywhere<br></sub></sup></p></blockquote>

@@ -31,7 +31,7 @@
 (/ (- 10 4) 2)
 ```
 
-Bisher hatten wir in L-Int und darauf aufbauend in L-Expr nur Integer-Werte und arithmetische Operationen betrachtet. Wir können damit prima Taschenrechner spielen, aber für ernsthafte Programme fehlen uns noch Variablen und Blöcke (L-Var), Kontrollstrukturen (L-If) und Funktionen (L-Fun) ...
+Bisher hatten wir in L-Int und darauf aufbauend in L-Expr nur Integerwerte und arithmetische Operationen betrachtet. Wir können damit prima Taschenrechner spielen, aber für ernsthafte Programme fehlen uns noch Variablen und Blöcke (L-Var), Kontrollstrukturen (L-If) und Funktionen (L-Fun) ...
 
 ## L-Var: Variablen definieren
 
@@ -50,7 +50,7 @@ Variablen führen **Zustand** im Programm ein. In L-Int und L-Expr waren wir zus
 
 Zur Laufzeit müssen Variablen deshalb geeignet im Speicher abgelegt werden. Der Name der Variablen ist für den Compiler eine Art "Adresse" für den Zugriff auf den korrekten Speicherort. Wir werden darüber im Interpreter noch einmal sprechen und "Environments" anlegen.
 
-Im Beispiel definieren wir in unserem Lispy-Dialekt L-Var eine Variable `x` vom Typ `int` und initialisieren sie mit dem Wert `5`. Dabei bedeutet der Typ `int` in L-Var offensichtlich Integer-Werte. Wenn wir später auf diese Variable lesend zugreifen, können wir diesen Wert abrufen. Die Variable `y` wird nicht explizit initialisiert und bekommt zur Laufzeit (im Interpreter) einen **Defaultwert** passend zu ihrem Typ.
+Im Beispiel definieren wir in unserem Lispy-Dialekt L-Var eine Variable `x` vom Typ `int` und initialisieren sie mit dem Wert `5`. Dabei bedeutet der Typ `int` in L-Var offensichtlich Integerwerte. Wenn wir später auf diese Variable lesend zugreifen, können wir diesen Wert abrufen. Die Variable `y` wird nicht explizit initialisiert und bekommt zur Laufzeit (im Interpreter) einen **Defaultwert** passend zu ihrem Typ.
 
 > [!TIP]
 >
@@ -205,7 +205,7 @@ Mit L-Var ergänzen wir eine neue Expression in der `eform`: lesender Zugriff au
 
 Zusätzlich haben wir aber nun auch Statements: Variablendefinition und `let` mit lokalen Bindungen und einem lokalen Scope.
 
-Außerdem taucht zum ersten Mal ein expliziter Typ auf: Integer-Werte werden mit dem Typnamen `int` bezeichnet.
+Außerdem taucht zum ersten Mal ein expliziter Typ auf: Integerwerte werden mit dem Typnamen `int` bezeichnet.
 
 Unser Programm besteht ab jetzt aus einer Menge von Statements, d.h. wir betrachten Listen von `sform`, also *Sequenzen von Statements*. Expressions (`eform`) sind i.d.R. **Teile** von Statements (`sform`).
 
@@ -503,4 +503,4 @@ Die Hilfsmethode `Stmt asStmt(Object o)` (nicht gezeigt) ist analog zur Hilfsmet
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 46c740a 2026-11-28 lvar: add new screencasts (lvar)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 6832bea 2026-12-01 unify spelling: use Integerwerte everywhere<br></sub></sup></p></blockquote>

@@ -22,7 +22,7 @@
     - [L-Expr: ANTLR-Visitoren und Rückgabewerte](lecture/03-lexpr/04-antlr-visitor.md)
   - **Sprache L-Var: Variablen, Statments, nested Scopes**
     - [L-Var: Überblick, Syntax und AST](lecture/04-lvar/01-lvar.md)
-    - [L-Var: Scopes, Name-Resolver und Symboltabellen](lecture/04-lvar/02-resolver.md)
+    - [L-Var: Scopes, Nameresolver und Symboltabellen](lecture/04-lvar/02-resolver.md)
     - [L-Var: Interpreter mit Environments und Statements](lecture/04-lvar/03-environments.md)
     - [L-Var: Integration & Pipeline-Gesamtbild](lecture/04-lvar/04-integration.md)
   - **Sprache L-If: Datentyp Boolean, Vergleiche, Kontrollstrukturen (if/else, while)**

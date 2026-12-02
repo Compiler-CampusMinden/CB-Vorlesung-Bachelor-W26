@@ -38,7 +38,7 @@
 -   Frage:
     -   Wie repräsentieren wir solche Werte sauber im Code?
 
-Der nächste Schritt: Aus dem AST wollen wir konkrete Ergebnisse berechnen. Dazu definieren wir eine Funktion wie `eval()`, die einen `Expr`-Knoten nimmt und einen Wert zurückgibt. Bei L-Int sind das Integer-Werte, aber wir wollen die Architektur so wählen, dass wir später problemlos weitere Typen hinzufügen können. Daher abstrahieren wir Werte ebenfalls in einer kleinen Hierarchie.
+Der nächste Schritt: Aus dem AST wollen wir konkrete Ergebnisse berechnen. Dazu definieren wir eine Funktion wie `eval()`, die einen `Expr`-Knoten nimmt und einen Wert zurückgibt. Bei L-Int sind das Integerwerte, aber wir wollen die Architektur so wählen, dass wir später problemlos weitere Typen hinzufügen können. Daher abstrahieren wir Werte ebenfalls in einer kleinen Hierarchie.
 
 ## Value-Hierarchie: Motivation
 
@@ -86,8 +86,8 @@ Wir müssen die Typen der Zielsprache (hier Lispy) auf unsere Implementierungssp
 -   Idee:
     -   Rekursiv über den AST laufen
     -   Pro Knotentyp die passende Operation ausführen:
-        -   Literal (Integer): Als Integer-Wert zurückgeben
-        -   Ausdruck (Addition, Subtraktion): linke und rechte Seite zu Integer-Werten evaluieren, die Operation ausführen, Ergebnis als Integer-Wert zurückgeben
+        -   Literal (Integer): Als Integerwert zurückgeben
+        -   Ausdruck (Addition, Subtraktion): linke und rechte Seite zu Integerwerten evaluieren, die Operation ausführen, Ergebnis als Integerwert zurückgeben
 
 Der Tree-Walking-Interpreter ist im Kern eine rekursive Funktion über dem AST. Für jeden Knotentyp - Literal, Addition, Subtraktion - definieren wir, wie er auszuwerten ist. Das ist eine direkte Implementierung der operationalen Semantik unserer Sprache: Wir sagen dem Rechner Schritt für Schritt, wie die Auswertung funktioniert.
 
@@ -310,4 +310,4 @@ Wir haben heute den semantischen Kern von L-Int gebaut. Wir haben eine Value-Hie
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 1a90a02 2026-11-23 lint: improve code snippets (interpreter)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 449aabe 2026-12-01 unify spelling: use Integerwert everywhere<br></sub></sup></p></blockquote>

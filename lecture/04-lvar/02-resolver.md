@@ -1,4 +1,4 @@
-# L-Var: Scopes, Name-Resolver und Symboltabellen
+# L-Var: Scopes, Nameresolver und Symboltabellen
 
 > [!IMPORTANT]
 >
@@ -267,9 +267,9 @@ Wenn wir umgedreht einen Namen suchen, etwa beim Abarbeiten eines `VarExpr`-Knot
 >
 > Es lohnt sich, diesen Prozess als eigenständigen Pass über den AST durchzuführen und vor dem Interpreter laufen zu lassen. Der Interpreter muss später die Schleifen durchlaufen und die Funktionsaufrufe ausführen - und wir müssten die Namensauflösung dann in jedem einzelnen Schleifendurchlauf oder Funktionsaufruf immer wieder durchführen!
 
-## Name-Resolver - lexikalische Auflösung von Namen
+## Nameresolver - lexikalische Auflösung von Namen
 
-### Aufgaben vom Name-Resolver
+### Aufgaben vom Nameresolver
 
 Wir wollen mit dem `NameResolverLvar` prüfen, ob alle Namen (in L-Var nur Variablen) korrekt verwendet wurden.
 
@@ -296,7 +296,7 @@ public class NameResolverLvar {
 
 ### Hilfsvariablen / Felder
 
-Der Name-Resolver braucht eine Hilfsvariable `Scope scope`, um sich bei der Traversierung den aktuellen Scope zu merken. Beim Start initialisieren wir diesen einmal, d.h. initial ist `scope` der globale Scope.
+Der Nameresolver braucht eine Hilfsvariable `Scope scope`, um sich bei der Traversierung den aktuellen Scope zu merken. Beim Start initialisieren wir diesen einmal, d.h. initial ist `scope` der globale Scope.
 
 Beim Auflösen von Namen berechnen wir jeweils, wo wir diesen Namen in Bezug zum aktuellen Scope gefunden haben, d.h. wir berechnen die Anzahl der Schritte vom aktuellen Scope zu den Elternscopes hoch. Eine "0" bedeutet, dass wir den Namen im aktuellen Scope gefunden haben, "1" wäre dann der direkte Elternscope, usw. Diese Information wollen wir für den Interpreter speichern. Dazu legen wir das Feld `Map<Expr, Resolution> decls` an.
 
@@ -310,7 +310,7 @@ Beim Auflösen von Namen berechnen wir jeweils, wo wir diesen Namen in Bezug zum
 >
 > Analog gilt für `Map<Stmt, Scope> symbols`: Wir wollen wirklich pro konkretem AST-Knoten (Identität) den Scope speichern, nicht pro semantisch gleichem Statement (Wertgleichheit). Das dürfte bei Statements zwar i.d.R. zusammenfallen, sicherheitshalber nutzen wir hier aber auch eine `IdentityHashMap` ...
 
-Wir bauen bei der Traversierung des AST die Symboltabellenstruktur auf. Jeder lokale Scope kennt seinen Elternscope, d.h. die Verzeigerung geht im Baum von unten nach oben. Sobald wir einen lokalen Scope nach oben verlassen, würden wir deshalb nicht mehr auf diesen Scope zugreifen können. Das ist im Name-Resolver nicht weiter relevant, aber wir werden später noch weitere Passes über den AST aufbauen, die den Zugriff auf den korrekten Scope bzw. die in einem Scope geltende Symboltabelle benötigen. Damit wir dann die Symboltabellenstruktur nicht erneut aufbauen müssen, speichern wir für jedes Statement einfach den Scope (bzw. die Symboltabelle), die zu dem Zeitpunkt des Besuchs dieses Statements galt. Dafür nutzen wir das Feld `Map<Stmt, Scope> symbols`.
+Wir bauen bei der Traversierung des AST die Symboltabellenstruktur auf. Jeder lokale Scope kennt seinen Elternscope, d.h. die Verzeigerung geht im Baum von unten nach oben. Sobald wir einen lokalen Scope nach oben verlassen, würden wir deshalb nicht mehr auf diesen Scope zugreifen können. Das ist im Nameresolver nicht weiter relevant, aber wir werden später noch weitere Passes über den AST aufbauen, die den Zugriff auf den korrekten Scope bzw. die in einem Scope geltende Symboltabelle benötigen. Damit wir dann die Symboltabellenstruktur nicht erneut aufbauen müssen, speichern wir für jedes Statement einfach den Scope (bzw. die Symboltabelle), die zu dem Zeitpunkt des Besuchs dieses Statements galt. Dafür nutzen wir das Feld `Map<Stmt, Scope> symbols`.
 
 > [!TIP]
 >
@@ -322,9 +322,9 @@ Wir starten mit dem globalen Scope und laufen den AST in Form der als Parameter 
 
 Hier müssen wir die einzelnen Statement-Typen unterscheiden und entsprechend agieren (s.u.). Expressions tauchen nicht als eigenständiges Element in L-Var-Programmen auf, sondern nur als Teile von Statements. Beim Besuchen der Statements müssen wir entsprechend jeweils auch das Auflösen per `resolve(expr)` anstoßen (s.u.).
 
-## Name-Resolver - Traversierung für Statements (Ausschnitt)
+## Nameresolver - Traversierung für Statements (Ausschnitt)
 
-Der Name-Resolver iteriert in der Einstiegsmethode über alle übergebenen Statements und ruft für jedes Statement `resolve(stmt)` auf.
+Der Nameresolver iteriert in der Einstiegsmethode über alle übergebenen Statements und ruft für jedes Statement `resolve(stmt)` auf.
 
 Nun müssen wir unterscheiden, um welchen `Stmt`-Knoten im AST es sich jeweils handelt und die weitere Traversierung anstoßen. Dies könnten wir über das Visitor-Pattern machen - da wir unseren AST mit Record-Klassen modelliert haben, können wir hier auch komfortabel die Traversierung über `switch`-Expressions und Pattern Matching erledigen und gleich auch die Dekonstruktion der Felder praktisch nutzen.
 
@@ -359,7 +359,7 @@ protected void resolve(Stmt stmt) {
 
 Ein `VarDecl`-Statement besteht aus einem Variablennamen (Typ `String`), einem Typ in unserer Lispy-Sprache (Typ `Type`) und einer Expression für die Initialisierung (Typ `Expr`).
 
-Wir müssen im Name-Resolver prüfen, ob es diesen Typ wirklich gibt und dieser vom aktuellen Scope aus sichtbar ist, d.h. wir rufen `resolve(type)` auf.
+Wir müssen im Nameresolver prüfen, ob es diesen Typ wirklich gibt und dieser vom aktuellen Scope aus sichtbar ist, d.h. wir rufen `resolve(type)` auf.
 
 > [!TIP]
 >
@@ -391,9 +391,9 @@ Entsprechend legen wir einen neuen Scope an und nutzen als Elternscope den aktue
 
 Wir haben damit alle in L-Var bekannten AST-Knoten vom Typ `Stmt` besucht (`ExprStmt` sei noch hinzugefügt). Wenn wir hier über einen anderen `Stmt`-Knoten laufen würden, wäre das ein Fehler - das wäre ein unbehandeltes Statement aus einer späteren Sprachstufe!
 
-Der Name-Resolver baut die Scope-Strukturen und damit die Symboltabellen während der AST-Traversierung auf und wieder ab. Wir werden später in L-If einen Type-Checker hinzufügen, der als zweiter Pass nach dem Name-Resolver noch einmal über den AST läuft und die Typen prüft. Hier brauchen wir für jedes Statement erneut den Scope bzw. die Symboltabelle, die für dieses Statement relevant ist. Damit wir die Symboltabellen dann nicht erneut aufbauen müssen, speichern wir einfach diese Information am Anfang von `resolve(stmt)` im Feld `symbols`.
+Der Nameresolver baut die Scope-Strukturen und damit die Symboltabellen während der AST-Traversierung auf und wieder ab. Wir werden später in L-If einen Typechecker hinzufügen, der als zweiter Pass nach dem Nameresolver noch einmal über den AST läuft und die Typen prüft. Hier brauchen wir für jedes Statement erneut den Scope bzw. die Symboltabelle, die für dieses Statement relevant ist. Damit wir die Symboltabellen dann nicht erneut aufbauen müssen, speichern wir einfach diese Information am Anfang von `resolve(stmt)` im Feld `symbols`.
 
-## Name-Resolver - Traversierung für Expressions (Ausschnitt)
+## Nameresolver - Traversierung für Expressions (Ausschnitt)
 
 In Lispy können Expressions als Teil von Statements vorkommen. In `resolve(stmt)` haben wir beispielsweise die `VarDecl` bearbeitet und für die Initialisierungs-Expression `resolve(expr)` aufgerufen.
 
@@ -442,7 +442,7 @@ Wie bei `resolve(stmt)` haben wir damit alle in L-Var bekannten AST-Knoten vom T
 
 ## Implementierungsdetail: Sammeln der Daten in einer Sidetable
 
-Wir haben im `NameResolverLvar` einige auf `public` gestellte Felder gesehen: `Scope scope`, `Map<Stmt, Scope> symbols` und `Map<Expr, Resolution> decls`. Hier werden bei der Traversierung des AST im Name-Resolver Daten gesammelt, die in späteren AST-Passes (Type-Checker, Interpreter) relevant sind.
+Wir haben im `NameResolverLvar` einige auf `public` gestellte Felder gesehen: `Scope scope`, `Map<Stmt, Scope> symbols` und `Map<Expr, Resolution> decls`. Hier werden bei der Traversierung des AST im Nameresolver Daten gesammelt, die in späteren AST-Passes (Typechecker, Interpreter) relevant sind.
 
 Wir werden in späteren Sprachstufen noch weitere Daten sammeln, beispielsweise Typ-Informationen oder Informationen für die statische Namensauflösung.
 
@@ -508,7 +508,7 @@ Entsprechend sind im obigen Code in den `resolve()`-Methoden noch zwei weitere �
 > <details open>
 > <summary><strong>📖 Zum Nachlesen</strong></summary>
 >
-> Zur Namensauflösung kann man in ([Nystrom 2021](#ref-Nystrom2021)) in Kapitel 11 "Resolving and Binding" nachlesen. Dabei behandelt Nystrom ([2021](#ref-Nystrom2021)) die Verbindung zwischen Name-Resolver und Interpreter technisch anders als wir, aber das Grundprinzip der Namensauflösung ist ähnlich wie hier gezeigt.
+> Zur Namensauflösung kann man in ([Nystrom 2021](#ref-Nystrom2021)) in Kapitel 11 "Resolving and Binding" nachlesen. Dabei behandelt Nystrom ([2021](#ref-Nystrom2021)) die Verbindung zwischen Nameresolver und Interpreter technisch anders als wir, aber das Grundprinzip der Namensauflösung ist ähnlich wie hier gezeigt.
 >
 > Wir haben für unsere Symboltabellen die bereits vorhandenen AST-Knoten benutzt, um die Anzahl der Klassen möglichst übersichtlich zu halten. In ([Parr 2010](#ref-Parr2010)) (Kapitel 6, 7 und 8) wird eine "ordentliche" Symbols-Klassenstruktur entwickelt und für die Namensauflösung eingesetzt. Die Grundprinzipien sind wie in diesem Skript gezeigt, aber die separate Klassenstruktur bringt gewisse Vorteile mit sich.
 >
@@ -522,8 +522,8 @@ Entsprechend sind im obigen Code in den `resolve()`-Methoden noch zwei weitere �
 > -   k2: Ich kann den Unterschied zwischen Syntaxanalyse und semantischer Analyse erklären und typische Aufgaben der semantischen Analyse benennen.
 > -   k2: Ich kann erklären, was Scopes und lexikalische Namensauflösung sind und wie sie das Verhalten von Programmen beeinflussen.
 > -   k3: Ich kann eine Symboltabellen-Struktur für Nested Scopes in Java implementieren (inkl. `bind()` und `resolve()`) und auf einen gegebenen AST anwenden.
-> -   k3: Ich kann einen einfachen Name-Resolver entwerfen und implementieren, der beim Traversieren des AST Scopes anlegt, Namen bindet und Referenzen auflöst.
-> -   k3: Ich kann mit Hilfe einer Sidetable (z.B. `SemaInfo`) Informationen wie Scopes und Suchtiefen zwischen verschiedenen Compiler-Pässen (Name-Resolver, Interpreter) austauschen.
+> -   k3: Ich kann einen einfachen Nameresolver entwerfen und implementieren, der beim Traversieren des AST Scopes anlegt, Namen bindet und Referenzen auflöst.
+> -   k3: Ich kann mit Hilfe einer Sidetable (z.B. `SemaInfo`) Informationen wie Scopes und Suchtiefen zwischen verschiedenen Compiler-Pässen (Nameresolver, Interpreter) austauschen.
 > -   k4: Ich kann an einem gegebenen L-Var-Programm begründen, ob die Namensauflösung korrekt ist, und Fehlerfälle (z.B. Mehrfachdefinition, Zugriff auf undefinierte Namen) analysieren.
 >
 > </details>
@@ -572,12 +572,12 @@ Entsprechend sind im obigen Code in den `resolve()`-Methoden noch zwei weitere �
 > Diskutieren Sie in der Gruppe:
 >
 > -   Welche dieser Programme sind **semantisch** fehlerhaft in Lispy/L-Var und warum?
-> -   An welcher Stelle in Ihrem Name-Resolver würde der Fehler jeweils erkannt? (Beim `bind()`? Beim `resolve()`? In welcher Traversierungsreihenfolge?)
+> -   An welcher Stelle in Ihrem Nameresolver würde der Fehler jeweils erkannt? (Beim `bind()`? Beim `resolve()`? In welcher Traversierungsreihenfolge?)
 > -   Wie würden Sie die Fehlermeldung formulieren, damit man den Fehler möglichst schnell finden kann?
 >
 > **Reihenfolge bei `VarDecl` - zwei Varianten vergleichen**
 >
-> Betrachten Sie zwei alternative Implementierungen des `VarDecl`-Falls im Name-Resolver (Pseudocode):
+> Betrachten Sie zwei alternative Implementierungen des `VarDecl`-Falls im Nameresolver (Pseudocode):
 >
 > ``` java
 > case VarDecl(var name, var type, var init) -> {
@@ -641,4 +641,4 @@ Entsprechend sind im obigen Code in den `resolve()`-Methoden noch zwei weitere �
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> b2b1ad1 2026-11-28 lvar: add new screencasts (nameresolver)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 4615dfd 2026-12-01 unify spelling: use Typechecker everywhere<br></sub></sup></p></blockquote>
