@@ -137,7 +137,8 @@ Type = IntType
 
 Expr = BoolLiteral(Bool) | LessThanExpr(Expr, Expr) | GreaterThanExpr(Expr, Expr)
      | EqualsExpr(Expr, Expr) | NotEqualsExpr(Expr, Expr)
-Stmt = IfStmt(Expr, BlockStmt, BlockStmt) | TimesStmt(Expr, String, [Stmt])
+Stmt = IfStmt(Expr, BlockStmt([Stmt]), BlockStmt([Stmt]))
+     | TimesStmt(Expr, String, [Stmt])
 Type = BoolType
 
 Lif  = [Stmt]
@@ -486,4 +487,4 @@ Damit existiert die Zählvariable nur während der Ausführung des Rumpfs und nu
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 63b74b2 2026-12-02 lecture: add l-if (#483)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 0da5e26 2026-12-03 lif: fix typo<br></sub></sup></p></blockquote>

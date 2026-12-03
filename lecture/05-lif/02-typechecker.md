@@ -54,6 +54,16 @@ Dabei steht $\Gamma$ für den Kontext, in dem `x` deklariert ist. Unser Typechec
 
 Die Funktion `check()` ist also die **algorithmische Umsetzung der Ableitung**: Sie prüft, ob sich das Urteil herleiten lässt, und gibt den ermittelten Typ zurück. Falls nicht, wirft sie einen Fehler.
 
+> [!TIP]
+>
+> Wir führen ein analoges Typisierungsurteil auch für Statements ein:
+>
+> $$\Gamma \vdash s : \text{ok}$$
+>
+> "Unter den Annahmen im Kontext $\Gamma$ ist die Anweisung $s$ korrekt (valide) typisiert."
+>
+> Statements haben keinen Typ, aber wir können prüfen, ob die Elemente im Statement korrekt und zueinander passend typisiert sind.
+
 Damit lassen sich typische Regeln in Lispy formulieren (Auswahl):
 
 $$\frac{
@@ -144,11 +154,11 @@ $$\frac{
 \Gamma \vdash \texttt{(if } e\;\; s_1 \texttt{ (else } s_2 \texttt{))} : \text{ok}
 }$$
 
-> [!TIP]
+> [!IMPORTANT]
 >
 > ### Ableitung aus dem Kontext $\Gamma$ und die Methode `check()`
 >
-> Die Funktion `check()` in unserem Typechecker bringt den Kontext $\Gamma$ quasi mit, bzw. genauer: Sie holt sich den Kontext (Symboltabellen, Scopes, Deklarationen) aus dem Sidetable. Gleichzeitig führt sie das Typurteil aus bzw. wirft einen Fehler.
+> Die Funktion `check()` in unserem Typechecker bringt den Kontext $\Gamma$ quasi mit, bzw. genauer: Sie holt sich den Kontext (Symboltabellen, Scopes, Deklarationen) aus dem Sidetable. Gleichzeitig führt sie das Typurteil und die Ableitung aus bzw. wirft einen Fehler.
 >
 > Statt
 >
@@ -161,6 +171,13 @@ $$\frac{
 > schreiben ...
 >
 > Die Ableitung steht "unter dem Strich": Wenn die Teile über dem Strich gelten, dann kann man das Urteil unter dem Strich ableiten, d.h. diese Aussage gilt dann ebenfalls. Wenn über dem Strich nichts steht, dann gilt die Ableitung immer.
+>
+> Die Bestandteile einer Typisierungsregel kann man benennen:
+>
+> -   **Typisierungsurteil**: $\Gamma \vdash e : \tau$ und $\Gamma \vdash s : \text{ok}$
+> -   **Prämisse**: der Teil über dem Strich (Voraussetzung)
+> -   **Konklusion**: der Teil unter dem Strich (Schlussfolgerung)
+> -   **Inferenzregel**: gesamte Typisierungsregel
 
 > [!TIP]
 >
@@ -185,6 +202,8 @@ $$\frac{
 Nicht jede Stelle verlangt denselben Typ. Beim Zuweisungsausdruck in Mini-C++ müssen linker und rechter Typ zusammenpassen:
 
 ``` cpp
+(def x : int true)      ;; Fehler (Lispy)
+
 int x = true;           // Fehler (C++)
 x = false;              // Fehler (C++)
 ```
@@ -480,4 +499,4 @@ public enum BuiltinType implements Type {
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 63b74b2 2026-12-02 lecture: add l-if (#483)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 41dd88e 2026-12-03 lif (typechecker) amend example for invalid programs<br></sub></sup></p></blockquote>

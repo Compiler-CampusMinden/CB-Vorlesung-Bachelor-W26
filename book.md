@@ -7002,7 +7002,8 @@ Type = IntType
 
 Expr = BoolLiteral(Bool) | LessThanExpr(Expr, Expr) | GreaterThanExpr(Expr, Expr)
      | EqualsExpr(Expr, Expr) | NotEqualsExpr(Expr, Expr)
-Stmt = IfStmt(Expr, BlockStmt, BlockStmt) | TimesStmt(Expr, String, [Stmt])
+Stmt = IfStmt(Expr, BlockStmt([Stmt]), BlockStmt([Stmt]))
+     | TimesStmt(Expr, String, [Stmt])
 Type = BoolType
 
 Lif  = [Stmt]
@@ -7378,6 +7379,16 @@ Dabei steht $\Gamma$ für den Kontext, in dem `x` deklariert ist. Unser Typechec
 
 Die Funktion `check()` ist also die **algorithmische Umsetzung der Ableitung**: Sie prüft, ob sich das Urteil herleiten lässt, und gibt den ermittelten Typ zurück. Falls nicht, wirft sie einen Fehler.
 
+> [!TIP]
+>
+> Wir führen ein analoges Typisierungsurteil auch für Statements ein:
+>
+> $$\Gamma \vdash s : \text{ok}$$
+>
+> "Unter den Annahmen im Kontext $\Gamma$ ist die Anweisung $s$ korrekt (valide) typisiert."
+>
+> Statements haben keinen Typ, aber wir können prüfen, ob die Elemente im Statement korrekt und zueinander passend typisiert sind.
+
 Damit lassen sich typische Regeln in Lispy formulieren (Auswahl):
 
 $$\frac{
@@ -7468,11 +7479,11 @@ $$\frac{
 \Gamma \vdash \texttt{(if } e\;\; s_1 \texttt{ (else } s_2 \texttt{))} : \text{ok}
 }$$
 
-> [!TIP]
+> [!IMPORTANT]
 >
 > ###### Ableitung aus dem Kontext $\Gamma$ und die Methode `check()`
 >
-> Die Funktion `check()` in unserem Typechecker bringt den Kontext $\Gamma$ quasi mit, bzw. genauer: Sie holt sich den Kontext (Symboltabellen, Scopes, Deklarationen) aus dem Sidetable. Gleichzeitig führt sie das Typurteil aus bzw. wirft einen Fehler.
+> Die Funktion `check()` in unserem Typechecker bringt den Kontext $\Gamma$ quasi mit, bzw. genauer: Sie holt sich den Kontext (Symboltabellen, Scopes, Deklarationen) aus dem Sidetable. Gleichzeitig führt sie das Typurteil und die Ableitung aus bzw. wirft einen Fehler.
 >
 > Statt
 >
@@ -7485,6 +7496,13 @@ $$\frac{
 > schreiben ...
 >
 > Die Ableitung steht "unter dem Strich": Wenn die Teile über dem Strich gelten, dann kann man das Urteil unter dem Strich ableiten, d.h. diese Aussage gilt dann ebenfalls. Wenn über dem Strich nichts steht, dann gilt die Ableitung immer.
+>
+> Die Bestandteile einer Typisierungsregel kann man benennen:
+>
+> -   **Typisierungsurteil**: $\Gamma \vdash e : \tau$ und $\Gamma \vdash s : \text{ok}$
+> -   **Prämisse**: der Teil über dem Strich (Voraussetzung)
+> -   **Konklusion**: der Teil unter dem Strich (Schlussfolgerung)
+> -   **Inferenzregel**: gesamte Typisierungsregel
 
 > [!TIP]
 >
@@ -7509,6 +7527,8 @@ $$\frac{
 Nicht jede Stelle verlangt denselben Typ. Beim Zuweisungsausdruck in Mini-C++ müssen linker und rechter Typ zusammenpassen:
 
 ``` cpp
+(def x : int true)      ;; Fehler (Lispy)
+
 int x = true;           // Fehler (C++)
 x = false;              // Fehler (C++)
 ```
@@ -8897,13 +8917,13 @@ Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
 **Exceptions:**
 
--   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
--   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
 -   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
--   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
--   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
--   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
--   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
 -   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
+-   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
+-   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
+-   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
+-   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
+-   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
+-   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 37c39ef 2026-12-02 orga: add extra tutorium<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 41dd88e 2026-12-03 lif (typechecker) amend example for invalid programs<br></sub></sup></p></blockquote>
