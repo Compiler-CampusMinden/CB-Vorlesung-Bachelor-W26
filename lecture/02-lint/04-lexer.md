@@ -219,7 +219,8 @@ Die Funktion `readWhile()` bekommt einen Test `pred` als Argument und liest so l
 >
 > ``` java
 > ...
-> if (isIdentStart(c)) yield keywordOrIdentifier(c + readWhile(LispyLexerLint::isIdentPart));
+>     if (isIdentStart(c))
+>         yield keywordOrIdentifier(c + readWhile(LispyLexerLint::isIdentPart));
 > ...
 >
 >
@@ -472,4 +473,4 @@ Optionen:
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 0f8d044 2026-11-14 lint: add remark on keywords vs. identifier (lexer)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 3b65a96 2026-12-03 markdown: improve code formatting<br></sub></sup></p></blockquote>

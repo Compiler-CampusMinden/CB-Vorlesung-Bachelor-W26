@@ -29,14 +29,14 @@
 ## Erinnerung: ANTLR-Toolchain: Von String zum Parse-Tree
 
 ``` java
-var source = "(+ 1 2)";
+    var source = "(+ 1 2)";
 
-var input = CharStreams.fromString(source);
-var lexer = new LispyLexer(input);
-var tokens = new CommonTokenStream(lexer);
+    var input = CharStreams.fromString(source);
+    var lexer = new LispyLexer(input);
+    var tokens = new CommonTokenStream(lexer);
 
-var parser = new LispyParser(tokens);
-var tree = parser.lexpr();
+    var parser = new LispyParser(tokens);
+    var tree = parser.lexpr();
 ```
 
 Ergebnis: ein **Parse-Tree**, noch kein AST
@@ -150,17 +150,17 @@ Was müssen wir nun tun? Wir wollen für immer zwei Summanden ein neues `AddExpr
 ## ANTLR-Pipeline komplett
 
 ``` java
-var source = "(+ 1 2)";
+    var source = "(+ 1 2)";
 
-var input = CharStreams.fromString(source);
-var lexer = new LispyLexer(input);
-var tokens = new CommonTokenStream(lexer);
+    var input = CharStreams.fromString(source);
+    var lexer = new LispyLexer(input);
+    var tokens = new CommonTokenStream(lexer);
 
-var parser = new LispyParser(tokens);
-var tree = parser.lexpr();
+    var parser = new LispyParser(tokens);
+    var tree = parser.lexpr();
 
-var builder = new LispyAstBuilderLexpr();
-var ast = builder.visitLexpr(tree);
+    var builder = new LispyAstBuilderLexpr();
+    var ast = builder.visitLexpr(tree);
 ```
 
 Ab hier sind wir jetzt synchron zu unserem AST, den wir manuell über den handgeschriebenen Lexer und unseren RD-Parser erzeugt haben! D.h. wir können uns spontan aussuchen, welche dieser beiden Varianten wir nutzen möchten ...
@@ -380,4 +380,4 @@ Konsequenz:
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 88eee45 2026-11-23 lexpr: fix labels (antlr visitor)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 3b65a96 2026-12-03 markdown: improve code formatting<br></sub></sup></p></blockquote>

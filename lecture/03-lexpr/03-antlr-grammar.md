@@ -234,14 +234,14 @@ Hier würde die Eingabe "aa bb" zu einem Fehler führen, da nur der Teil "aa" du
 -   Parser konsumiert Tokenstrom und erzeugt Parse-Tree
 
 ``` java
-var source = "(+ 1 2)";
+    var source = "(+ 1 2)";
 
-var input = CharStreams.fromString(source);
-var lexer = new LispyLexer(input);
-var tokens = new CommonTokenStream(lexer);
+    var input = CharStreams.fromString(source);
+    var lexer = new LispyLexer(input);
+    var tokens = new CommonTokenStream(lexer);
 
-var parser = new LispyParser(tokens);
-var tree = parser.lexpr();
+    var parser = new LispyParser(tokens);
+    var tree = parser.lexpr();
 ```
 
 <p align="right"><a href="http://lab.antlr.org/">Web: Lispy (Grammatik und Regeln, Eingabe und Parse-Tree)</a></p>
@@ -566,4 +566,4 @@ Damit haben wir die sprichwörtliche "Spitze des Eisbergs" gesehen. Mit ANTLR si
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> f1a155d 2026-11-23 lexpr: fix markdown formatting (antlr grammar)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 3b65a96 2026-12-03 markdown: improve code formatting<br></sub></sup></p></blockquote>

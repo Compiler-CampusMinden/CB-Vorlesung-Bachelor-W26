@@ -219,15 +219,13 @@ Wir starten mit einer Subtraktion (`SubExpr`). Der linke Operand ist eine Additi
 >
 > Beispiel: Wenn wir den Ausdruck `(+ 1 2 3)` betrachten, würde der Parse-Tree hier einen `eform`-Knoten mit drei Operanden beinhalten. Dies können wir nicht direkt im AST repräsentieren. Dazu müssen wir beim Erzeugen des AST den Ausdruck geeignet klammern (typisch wäre hier eine Klammerung von links nach rechts): `(+ (+ 1 2) 3)` und dazu den passenden AST erzeugen:
 >
-> ``` java
-> AddExpr(
 >     AddExpr(
->         IntLiteral(1),
->         IntLiteral(2)
->     ),
->     IntLiteral(3)
-> )
-> ```
+>         AddExpr(
+>             IntLiteral(1),
+>             IntLiteral(2)
+>         ),
+>         IntLiteral(3)
+>     )
 >
 > `(+ 1 2 3)` ist also nur "**syntaktischer Zucker**" für `(+ (+ 1 2) 3)`. Die gezeigte Vereinfachung ist eine besonders einfache Form der Vereinfachung/Umformung (auch "**Desugaring**" genannt).
 
@@ -286,13 +284,13 @@ Die Startregel `Lint = Expr` soll vor allem ausdrücken, dass alle L-Int-Program
 **AST direkt in Java**:
 
 ``` java
-Expr e = new SubExpr(
-    new AddExpr(
-        new IntLiteral(1),
-        new IntLiteral(2)
-    ),
-    new IntLiteral(3)
-);
+    Expr e = new SubExpr(
+        new AddExpr(
+            new IntLiteral(1),
+            new IntLiteral(2)
+        ),
+        new IntLiteral(3)
+    );
 ```
 
 Hier konstruieren wir den AST für `(- (+ 1 2) 3)` von Hand in Java. Das ist wichtig, um die Struktur zu verinnerlichen. Später wird der Parser genau solche Bäume für uns erzeugen. Wir können hier gut sehen, wie der abstrakte Syntaxbaum eins zu eins im Code auftaucht. Um die Tests beispielsweise für den Interpreter vom Parser zu entkoppeln, dienen uns genau solche manuell erstellten AST als direkte Eingabe.
@@ -413,4 +411,4 @@ Hier konstruieren wir den AST für `(- (+ 1 2) 3)` von Hand in Java. Das ist wic
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 6832bea 2026-12-01 unify spelling: use Integerwerte everywhere<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 3b65a96 2026-12-03 markdown: improve code formatting<br></sub></sup></p></blockquote>

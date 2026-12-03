@@ -2166,15 +2166,13 @@ Wir starten mit einer Subtraktion (`SubExpr`). Der linke Operand ist eine Additi
 >
 > Beispiel: Wenn wir den Ausdruck `(+ 1 2 3)` betrachten, würde der Parse-Tree hier einen `eform`-Knoten mit drei Operanden beinhalten. Dies können wir nicht direkt im AST repräsentieren. Dazu müssen wir beim Erzeugen des AST den Ausdruck geeignet klammern (typisch wäre hier eine Klammerung von links nach rechts): `(+ (+ 1 2) 3)` und dazu den passenden AST erzeugen:
 >
-> ``` java
-> AddExpr(
 >     AddExpr(
->         IntLiteral(1),
->         IntLiteral(2)
->     ),
->     IntLiteral(3)
-> )
-> ```
+>         AddExpr(
+>             IntLiteral(1),
+>             IntLiteral(2)
+>         ),
+>         IntLiteral(3)
+>     )
 >
 > `(+ 1 2 3)` ist also nur "**syntaktischer Zucker**" für `(+ (+ 1 2) 3)`. Die gezeigte Vereinfachung ist eine besonders einfache Form der Vereinfachung/Umformung (auch "**Desugaring**" genannt).
 
@@ -2233,13 +2231,13 @@ Die Startregel `Lint = Expr` soll vor allem ausdrücken, dass alle L-Int-Program
 **AST direkt in Java**:
 
 ``` java
-Expr e = new SubExpr(
-    new AddExpr(
-        new IntLiteral(1),
-        new IntLiteral(2)
-    ),
-    new IntLiteral(3)
-);
+    Expr e = new SubExpr(
+        new AddExpr(
+            new IntLiteral(1),
+            new IntLiteral(2)
+        ),
+        new IntLiteral(3)
+    );
 ```
 
 Hier konstruieren wir den AST für `(- (+ 1 2) 3)` von Hand in Java. Das ist wichtig, um die Struktur zu verinnerlichen. Später wird der Parser genau solche Bäume für uns erzeugen. Wir können hier gut sehen, wie der abstrakte Syntaxbaum eins zu eins im Code auftaucht. Um die Tests beispielsweise für den Interpreter vom Parser zu entkoppeln, dienen uns genau solche manuell erstellten AST als direkte Eingabe.
@@ -2525,16 +2523,16 @@ Für `AddExpr` und `SubExpr` werten wir zunächst die beiden Operanden rekursiv 
 Beispiel:
 
 ``` java
-// (- (+ 1 2) 3)
-Expr expr =
-    new SubExpr(
-        new AddExpr(new IntLiteral(1), new IntLiteral(2)),
-        new IntLiteral(3)
-    );
+    // (- (+ 1 2) 3)
+    Expr expr =
+        new SubExpr(
+            new AddExpr(new IntLiteral(1), new IntLiteral(2)),
+            new IntLiteral(3)
+        );
 
-var interp = new InterpreterLint();
-Value result = interp.eval(expr);
-// result: IntVal(0)
+    var interp = new InterpreterLint();
+    Value result = interp.eval(expr);
+    // result: IntVal(0)
 ```
 
 Wenn wir den eben gezeigten Ausdruck `(1 + 2) - 3` mit unserem Interpreter auswerten, erhalten wir erwartungsgemäß `0`, verpackt als `IntVal`.
@@ -2579,11 +2577,11 @@ Wir haben heute den semantischen Kern von L-Int gebaut. Wir haben eine Value-Hie
 > Gegeben ist folgender AST:
 >
 > ``` java
-> Expr expr =
->     new SubExpr(
->         new AddExpr(new IntLiteral(4), new IntLiteral(2)),
->         new AddExpr(new IntLiteral(1), new IntLiteral(3))
->     );
+>     Expr expr =
+>         new SubExpr(
+>             new AddExpr(new IntLiteral(4), new IntLiteral(2)),
+>             new AddExpr(new IntLiteral(1), new IntLiteral(3))
+>         );
 > ```
 >
 > Verfolgen Sie den Aufruf von `eval(expr)` Schritt für Schritt:
@@ -2835,7 +2833,8 @@ Die Funktion `readWhile()` bekommt einen Test `pred` als Argument und liest so l
 >
 > ``` java
 > ...
-> if (isIdentStart(c)) yield keywordOrIdentifier(c + readWhile(LispyLexerLint::isIdentPart));
+>     if (isIdentStart(c))
+>         yield keywordOrIdentifier(c + readWhile(LispyLexerLint::isIdentPart));
 > ...
 >
 >
@@ -3180,12 +3179,12 @@ Alternativen in einer Regel:
 Auflösen durch Unterscheidung am aktuellen Token (und falls nötig weiterem Lookahead):
 
 ``` java
-return switch (peek()) {
-    case PredictingA -> parseA();
-    case PredictingB -> parseB();
-    case PredictingC -> parseC();
-    default -> throw new RuntimeException("expected expression");
-};
+    return switch (peek()) {
+        case PredictingA -> parseA();
+        case PredictingB -> parseB();
+        case PredictingC -> parseC();
+        default -> throw new RuntimeException("expected expression");
+    };
 ```
 
 Anhand des aktuellen Tokens (`peek()`) wird entschieden, welche Alternative vorliegt und welche der `parseXYZ()`-Methoden entsprechend aufgerufen werden soll.
@@ -3513,13 +3512,13 @@ Expr parseInt() {
 ##### Lispy-Pipeline komplett
 
 ``` java
-String source = "(- (+ 1 2) 3)";
+    String source = "(- (+ 1 2) 3)";
 
-List<Token> tokens = new LispyLexerLint().scan(source);
-Expr ast = new LispyParserLint().parse(tokens);
+    List<Token> tokens = new LispyLexerLint().scan(source);
+    Expr ast = new LispyParserLint().parse(tokens);
 
-Value result = new InterpreterLint().eval(ast);
-// result: IntVal(0)
+    Value result = new InterpreterLint().eval(ast);
+    // result: IntVal(0)
 ```
 
 ##### Wrap-up
@@ -4374,14 +4373,14 @@ Hier würde die Eingabe "aa bb" zu einem Fehler führen, da nur der Teil "aa" du
 -   Parser konsumiert Tokenstrom und erzeugt Parse-Tree
 
 ``` java
-var source = "(+ 1 2)";
+    var source = "(+ 1 2)";
 
-var input = CharStreams.fromString(source);
-var lexer = new LispyLexer(input);
-var tokens = new CommonTokenStream(lexer);
+    var input = CharStreams.fromString(source);
+    var lexer = new LispyLexer(input);
+    var tokens = new CommonTokenStream(lexer);
 
-var parser = new LispyParser(tokens);
-var tree = parser.lexpr();
+    var parser = new LispyParser(tokens);
+    var tree = parser.lexpr();
 ```
 
 <p align="right"><a href="http://lab.antlr.org/">Web: Lispy (Grammatik und Regeln, Eingabe und Parse-Tree)</a></p>
@@ -4714,14 +4713,14 @@ Damit haben wir die sprichwörtliche "Spitze des Eisbergs" gesehen. Mit ANTLR si
 ##### Erinnerung: ANTLR-Toolchain: Von String zum Parse-Tree
 
 ``` java
-var source = "(+ 1 2)";
+    var source = "(+ 1 2)";
 
-var input = CharStreams.fromString(source);
-var lexer = new LispyLexer(input);
-var tokens = new CommonTokenStream(lexer);
+    var input = CharStreams.fromString(source);
+    var lexer = new LispyLexer(input);
+    var tokens = new CommonTokenStream(lexer);
 
-var parser = new LispyParser(tokens);
-var tree = parser.lexpr();
+    var parser = new LispyParser(tokens);
+    var tree = parser.lexpr();
 ```
 
 Ergebnis: ein **Parse-Tree**, noch kein AST
@@ -4835,17 +4834,17 @@ Was müssen wir nun tun? Wir wollen für immer zwei Summanden ein neues `AddExpr
 ##### ANTLR-Pipeline komplett
 
 ``` java
-var source = "(+ 1 2)";
+    var source = "(+ 1 2)";
 
-var input = CharStreams.fromString(source);
-var lexer = new LispyLexer(input);
-var tokens = new CommonTokenStream(lexer);
+    var input = CharStreams.fromString(source);
+    var lexer = new LispyLexer(input);
+    var tokens = new CommonTokenStream(lexer);
 
-var parser = new LispyParser(tokens);
-var tree = parser.lexpr();
+    var parser = new LispyParser(tokens);
+    var tree = parser.lexpr();
 
-var builder = new LispyAstBuilderLexpr();
-var ast = builder.visitLexpr(tree);
+    var builder = new LispyAstBuilderLexpr();
+    var ast = builder.visitLexpr(tree);
 ```
 
 Ab hier sind wir jetzt synchron zu unserem AST, den wir manuell über den handgeschriebenen Lexer und unseren RD-Parser erzeugt haben! D.h. wir können uns spontan aussuchen, welche dieser beiden Varianten wir nutzen möchten ...
@@ -6685,21 +6684,21 @@ Im Interpreter können wir diese Tiefeninformation aus dem Sidetable abrufen, un
 ##### Gesamtbild im Code
 
 ``` java
-var source = "(def x : int 10)  (let ((x : int 1)) (+ x 1))  (+ x 5)";
+    var source = "(def x : int 10)  (let ((x : int 1)) (+ x 1))  (+ x 5)";
 
-var input = CharStreams.fromString(source);
-var lexer = new LispyLexer(input);
-var tokens = new CommonTokenStream(lexer);
-var parser = new LispyParser(tokens);
-var parsetree = parser.lvar();
+    var input = CharStreams.fromString(source);
+    var lexer = new LispyLexer(input);
+    var tokens = new CommonTokenStream(lexer);
+    var parser = new LispyParser(tokens);
+    var parsetree = parser.lvar();
 
-var astBuilder = new LispyAstBuilderLvar();
-var ast = astBuilder.visitLvar(parsetree);
+    var astBuilder = new LispyAstBuilderLvar();
+    var ast = astBuilder.visitLvar(parsetree);
 
-SemaInfo sema = new SemaInfo();
-new NameResolverLvar().resolve(ast, sema);
+    SemaInfo sema = new SemaInfo();
+    new NameResolverLvar().resolve(ast, sema);
 
-Value result = new InterpreterLvar().interpret(ast, sema);
+    Value result = new InterpreterLvar().interpret(ast, sema);
 ```
 
 ##### InterpreterLvar - Rolle von `interpret(...)`
@@ -7003,7 +7002,7 @@ Type = IntType
 Expr = BoolLiteral(Bool) | LessThanExpr(Expr, Expr) | GreaterThanExpr(Expr, Expr)
      | EqualsExpr(Expr, Expr) | NotEqualsExpr(Expr, Expr)
 Stmt = IfStmt(Expr, BlockStmt([Stmt]), BlockStmt([Stmt]))
-     | TimesStmt(Expr, String, [Stmt])
+     | TimesStmt(Expr, String, BlockStmt[Stmt])
 Type = BoolType
 
 Lif  = [Stmt]
@@ -7194,7 +7193,7 @@ protected boolean isTruthy(Value v) {
         for (int i = 0; i < steps; i++) {
             env = new Env(env);
             env.define(index, new IntVal(i));
-            body.forEach(this::exec);
+            exec(body);
             env = env.parent();
         }
     }
@@ -7219,7 +7218,7 @@ Damit existiert die Zählvariable nur während der Ausführung des Rumpfs und nu
 >         env = new Env(env);
 >         try {
 >             env.define(index, new IntVal(i));
->             body.forEach(this::exec);
+>             exec(body);
 >         } finally {
 >             env = env.parent();
 >         }
@@ -7524,11 +7523,13 @@ $$\frac{
 
 ##### Vom Typ eines Ausdrucks zur Gültigkeit eines Programms
 
-Nicht jede Stelle verlangt denselben Typ. Beim Zuweisungsausdruck in Mini-C++ müssen linker und rechter Typ zusammenpassen:
+Nicht jede Stelle verlangt denselben Typ. Bei der Initialisierung von Variablen (in Lispy und Mini-C++) und in der Zuweisung in Mini-C++ müssen linker und rechter Typ zusammenpassen:
+
+``` clojure
+(def x : int true)      ;; Fehler (Lispy)
+```
 
 ``` cpp
-(def x : int true)      ;; Fehler (Lispy)
-
 int x = true;           // Fehler (C++)
 x = false;              // Fehler (C++)
 ```
@@ -7646,28 +7647,44 @@ Wir müssen also die Namensauflösung nicht wiederholen! Und wir speichern für 
 
 **Der Side-Table ist in unserem Fall das gemeinsame Gedächtnis der Compiler-Pässe.**
 
+###### Ergänzung des Sidetables
+
+Wir speichern für jede Expression den berechneten Typ im Sidetable. Dazu müssen wir unsere Klasse `SemaInfo` ein wenig anpassen:
+
+``` java
+public class SemaInfo {
+    public Map<Stmt, Scope> symbols = new IdentityHashMap<>();
+    public Map<Expr, Resolution> decls = new IdentityHashMap<>();
+
+    public Map<Expr, Type> types = new IdentityHashMap<>(); // NEU
+
+    public Scope globalScope = new Scope();
+    public Env globalEnv = new Env();
+}
+```
+
 ##### Prüfen der Statements (Ausschnitt)
 
 Nachfolgend ist `check(Stmt)` teilweise dargestellt. Aus Gründen der Übersichtlichkeit sind einige Statements nicht gezeigt. Für einen funktionierenden Typechecker müssen diese natürlich noch ergänzt werden, was als kleine Übung bleibt (Challenge/Hausaufgabe).
 
 ``` java
-  protected void check(Stmt stmt) {
+protected void check(Stmt stmt) {
     scope = sema.symbols.get(stmt);
 
     switch (stmt) {
-      case ExprStmt(var e) -> check(e);
+        case ExprStmt(var e) -> check(e);
 
-      case BlockStmt(var s) -> s.forEach(this::check);
+        case BlockStmt(var s) -> s.forEach(this::check);
 
-      case IfStmt(var cond, var thenbranch, var elsebranch) -> {
-        check(cond); // truthy like in c
-        check(thenbranch);
-        check(elsebranch);
-      }
+        case IfStmt(var cond, var thenbranch, var elsebranch) -> {
+            check(cond); // truthy like in c
+            check(thenbranch);
+            check(elsebranch);
+        }
 
-      default -> throw new RuntimeException("unexpected statement");
+        default -> throw new RuntimeException("unexpected statement");
     }
-  }
+}
 ```
 
 Wir werden später in L-Fun und L-Class für jedes Statement den Scope wissen wollen, in dem dieses gilt. Wir holen deshalb im Dispatch über die Statements zuerst den jeweiligen Scope aus dem Sidetable und setzen in im Feld `scope` ein. Diese Information hatte der Nameresolver berechnet, wir rufen sie hier nur ab.
@@ -7693,15 +7710,15 @@ Wir haben noch die Funktion zum Prüfen eines Typs an sich:
 ``` java
 protected Type check(Type type) {
     return type; // nothing to do here
-  }
+}
 ```
 
 In L-If brauchen wir noch nichts tun. Wir kennen nur die eingebauten einfachen (manchmal auch "primitiv" genannten) Typen `int` und `bool`:
 
 ``` java
 public enum BuiltinType implements Type {
-  INT,
-  BOOL
+    INT,
+    BOOL
 }
 ```
 
@@ -8917,13 +8934,13 @@ Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
 **Exceptions:**
 
+-   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
 -   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
--   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
+-   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
 -   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
 -   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
--   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
--   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
 -   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
--   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
+-   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
+-   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 41dd88e 2026-12-03 lif (typechecker) amend example for invalid programs<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 3b65a96 2026-12-03 markdown: improve code formatting<br></sub></sup></p></blockquote>

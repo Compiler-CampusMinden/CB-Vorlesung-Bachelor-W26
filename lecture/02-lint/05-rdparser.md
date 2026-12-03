@@ -113,12 +113,12 @@ Alternativen in einer Regel:
 Auflösen durch Unterscheidung am aktuellen Token (und falls nötig weiterem Lookahead):
 
 ``` java
-return switch (peek()) {
-    case PredictingA -> parseA();
-    case PredictingB -> parseB();
-    case PredictingC -> parseC();
-    default -> throw new RuntimeException("expected expression");
-};
+    return switch (peek()) {
+        case PredictingA -> parseA();
+        case PredictingB -> parseB();
+        case PredictingC -> parseC();
+        default -> throw new RuntimeException("expected expression");
+    };
 ```
 
 Anhand des aktuellen Tokens (`peek()`) wird entschieden, welche Alternative vorliegt und welche der `parseXYZ()`-Methoden entsprechend aufgerufen werden soll.
@@ -446,13 +446,13 @@ Expr parseInt() {
 ## Lispy-Pipeline komplett
 
 ``` java
-String source = "(- (+ 1 2) 3)";
+    String source = "(- (+ 1 2) 3)";
 
-List<Token> tokens = new LispyLexerLint().scan(source);
-Expr ast = new LispyParserLint().parse(tokens);
+    List<Token> tokens = new LispyLexerLint().scan(source);
+    Expr ast = new LispyParserLint().parse(tokens);
 
-Value result = new InterpreterLint().eval(ast);
-// result: IntVal(0)
+    Value result = new InterpreterLint().eval(ast);
+    // result: IntVal(0)
 ```
 
 ## Wrap-up
@@ -595,4 +595,4 @@ Implementierung als RD-Parser:
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> d9cc28b 2026-11-23 lint: improve code snippets (rdparser)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 3b65a96 2026-12-03 markdown: improve code formatting<br></sub></sup></p></blockquote>

@@ -192,16 +192,16 @@ Für `AddExpr` und `SubExpr` werten wir zunächst die beiden Operanden rekursiv 
 Beispiel:
 
 ``` java
-// (- (+ 1 2) 3)
-Expr expr =
-    new SubExpr(
-        new AddExpr(new IntLiteral(1), new IntLiteral(2)),
-        new IntLiteral(3)
-    );
+    // (- (+ 1 2) 3)
+    Expr expr =
+        new SubExpr(
+            new AddExpr(new IntLiteral(1), new IntLiteral(2)),
+            new IntLiteral(3)
+        );
 
-var interp = new InterpreterLint();
-Value result = interp.eval(expr);
-// result: IntVal(0)
+    var interp = new InterpreterLint();
+    Value result = interp.eval(expr);
+    // result: IntVal(0)
 ```
 
 Wenn wir den eben gezeigten Ausdruck `(1 + 2) - 3` mit unserem Interpreter auswerten, erhalten wir erwartungsgemäß `0`, verpackt als `IntVal`.
@@ -246,11 +246,11 @@ Wir haben heute den semantischen Kern von L-Int gebaut. Wir haben eine Value-Hie
 > Gegeben ist folgender AST:
 >
 > ``` java
-> Expr expr =
->     new SubExpr(
->         new AddExpr(new IntLiteral(4), new IntLiteral(2)),
->         new AddExpr(new IntLiteral(1), new IntLiteral(3))
->     );
+>     Expr expr =
+>         new SubExpr(
+>             new AddExpr(new IntLiteral(4), new IntLiteral(2)),
+>             new AddExpr(new IntLiteral(1), new IntLiteral(3))
+>         );
 > ```
 >
 > Verfolgen Sie den Aufruf von `eval(expr)` Schritt für Schritt:
@@ -310,4 +310,4 @@ Wir haben heute den semantischen Kern von L-Int gebaut. Wir haben eine Value-Hie
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 449aabe 2026-12-01 unify spelling: use Integerwert everywhere<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 3b65a96 2026-12-03 markdown: improve code formatting<br></sub></sup></p></blockquote>

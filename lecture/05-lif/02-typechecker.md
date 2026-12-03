@@ -199,11 +199,13 @@ $$\frac{
 
 ## Vom Typ eines Ausdrucks zur Gültigkeit eines Programms
 
-Nicht jede Stelle verlangt denselben Typ. Beim Zuweisungsausdruck in Mini-C++ müssen linker und rechter Typ zusammenpassen:
+Nicht jede Stelle verlangt denselben Typ. Bei der Initialisierung von Variablen (in Lispy und Mini-C++) und in der Zuweisung in Mini-C++ müssen linker und rechter Typ zusammenpassen:
+
+``` clojure
+(def x : int true)      ;; Fehler (Lispy)
+```
 
 ``` cpp
-(def x : int true)      ;; Fehler (Lispy)
-
 int x = true;           // Fehler (C++)
 x = false;              // Fehler (C++)
 ```
@@ -321,28 +323,44 @@ Wir müssen also die Namensauflösung nicht wiederholen! Und wir speichern für 
 
 **Der Side-Table ist in unserem Fall das gemeinsame Gedächtnis der Compiler-Pässe.**
 
+### Ergänzung des Sidetables
+
+Wir speichern für jede Expression den berechneten Typ im Sidetable. Dazu müssen wir unsere Klasse `SemaInfo` ein wenig anpassen:
+
+``` java
+public class SemaInfo {
+    public Map<Stmt, Scope> symbols = new IdentityHashMap<>();
+    public Map<Expr, Resolution> decls = new IdentityHashMap<>();
+
+    public Map<Expr, Type> types = new IdentityHashMap<>(); // NEU
+
+    public Scope globalScope = new Scope();
+    public Env globalEnv = new Env();
+}
+```
+
 ## Prüfen der Statements (Ausschnitt)
 
 Nachfolgend ist `check(Stmt)` teilweise dargestellt. Aus Gründen der Übersichtlichkeit sind einige Statements nicht gezeigt. Für einen funktionierenden Typechecker müssen diese natürlich noch ergänzt werden, was als kleine Übung bleibt (Challenge/Hausaufgabe).
 
 ``` java
-  protected void check(Stmt stmt) {
+protected void check(Stmt stmt) {
     scope = sema.symbols.get(stmt);
 
     switch (stmt) {
-      case ExprStmt(var e) -> check(e);
+        case ExprStmt(var e) -> check(e);
 
-      case BlockStmt(var s) -> s.forEach(this::check);
+        case BlockStmt(var s) -> s.forEach(this::check);
 
-      case IfStmt(var cond, var thenbranch, var elsebranch) -> {
-        check(cond); // truthy like in c
-        check(thenbranch);
-        check(elsebranch);
-      }
+        case IfStmt(var cond, var thenbranch, var elsebranch) -> {
+            check(cond); // truthy like in c
+            check(thenbranch);
+            check(elsebranch);
+        }
 
-      default -> throw new RuntimeException("unexpected statement");
+        default -> throw new RuntimeException("unexpected statement");
     }
-  }
+}
 ```
 
 Wir werden später in L-Fun und L-Class für jedes Statement den Scope wissen wollen, in dem dieses gilt. Wir holen deshalb im Dispatch über die Statements zuerst den jeweiligen Scope aus dem Sidetable und setzen in im Feld `scope` ein. Diese Information hatte der Nameresolver berechnet, wir rufen sie hier nur ab.
@@ -368,15 +386,15 @@ Wir haben noch die Funktion zum Prüfen eines Typs an sich:
 ``` java
 protected Type check(Type type) {
     return type; // nothing to do here
-  }
+}
 ```
 
 In L-If brauchen wir noch nichts tun. Wir kennen nur die eingebauten einfachen (manchmal auch "primitiv" genannten) Typen `int` und `bool`:
 
 ``` java
 public enum BuiltinType implements Type {
-  INT,
-  BOOL
+    INT,
+    BOOL
 }
 ```
 
@@ -499,4 +517,4 @@ public enum BuiltinType implements Type {
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 41dd88e 2026-12-03 lif (typechecker) amend example for invalid programs<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 6a61040 2026-12-03 lif (typechecker) amend new sidetable definition<br></sub></sup></p></blockquote>

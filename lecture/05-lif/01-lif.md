@@ -138,7 +138,7 @@ Type = IntType
 Expr = BoolLiteral(Bool) | LessThanExpr(Expr, Expr) | GreaterThanExpr(Expr, Expr)
      | EqualsExpr(Expr, Expr) | NotEqualsExpr(Expr, Expr)
 Stmt = IfStmt(Expr, BlockStmt([Stmt]), BlockStmt([Stmt]))
-     | TimesStmt(Expr, String, [Stmt])
+     | TimesStmt(Expr, String, BlockStmt[Stmt])
 Type = BoolType
 
 Lif  = [Stmt]
@@ -329,7 +329,7 @@ protected boolean isTruthy(Value v) {
         for (int i = 0; i < steps; i++) {
             env = new Env(env);
             env.define(index, new IntVal(i));
-            body.forEach(this::exec);
+            exec(body);
             env = env.parent();
         }
     }
@@ -354,7 +354,7 @@ Damit existiert die Zählvariable nur während der Ausführung des Rumpfs und nu
 >         env = new Env(env);
 >         try {
 >             env.define(index, new IntVal(i));
->             body.forEach(this::exec);
+>             exec(body);
 >         } finally {
 >             env = env.parent();
 >         }
@@ -487,4 +487,4 @@ Damit existiert die Zählvariable nur während der Ausführung des Rumpfs und nu
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 0da5e26 2026-12-03 lif: fix typo<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 97693f0 2026-12-03 lif: fix typo in timesstmt<br></sub></sup></p></blockquote>

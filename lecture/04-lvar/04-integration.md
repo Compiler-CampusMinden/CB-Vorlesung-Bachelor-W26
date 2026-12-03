@@ -54,21 +54,21 @@
 ## Gesamtbild im Code
 
 ``` java
-var source = "(def x : int 10)  (let ((x : int 1)) (+ x 1))  (+ x 5)";
+    var source = "(def x : int 10)  (let ((x : int 1)) (+ x 1))  (+ x 5)";
 
-var input = CharStreams.fromString(source);
-var lexer = new LispyLexer(input);
-var tokens = new CommonTokenStream(lexer);
-var parser = new LispyParser(tokens);
-var parsetree = parser.lvar();
+    var input = CharStreams.fromString(source);
+    var lexer = new LispyLexer(input);
+    var tokens = new CommonTokenStream(lexer);
+    var parser = new LispyParser(tokens);
+    var parsetree = parser.lvar();
 
-var astBuilder = new LispyAstBuilderLvar();
-var ast = astBuilder.visitLvar(parsetree);
+    var astBuilder = new LispyAstBuilderLvar();
+    var ast = astBuilder.visitLvar(parsetree);
 
-SemaInfo sema = new SemaInfo();
-new NameResolverLvar().resolve(ast, sema);
+    SemaInfo sema = new SemaInfo();
+    new NameResolverLvar().resolve(ast, sema);
 
-Value result = new InterpreterLvar().interpret(ast, sema);
+    Value result = new InterpreterLvar().interpret(ast, sema);
 ```
 
 ## InterpreterLvar - Rolle von `interpret(...)`
@@ -226,4 +226,4 @@ Das folgende Muster wird uns in L-If, L-Fun, L-Class usw. begleiten:
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 4615dfd 2026-12-01 unify spelling: use Typechecker everywhere<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 3b65a96 2026-12-03 markdown: improve code formatting<br></sub></sup></p></blockquote>
