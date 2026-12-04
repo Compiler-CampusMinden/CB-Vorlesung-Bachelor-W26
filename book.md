@@ -6879,6 +6879,15 @@ Das folgende Muster wird uns in L-If, L-Fun, L-Class usw. begleiten:
 >
 > </details>
 
+> [!TIP]
+>
+> <details open>
+> <summary><strong>🎦 Videos</strong></summary>
+>
+> Vorlesung \[[YT](https://youtu.be/_ORE0hlQVlU)\], \[[HSBI](https://www.hsbi.de/medienportal/video/cb-l-if-berblick-syntax-und-ast/ce08589a32a9525e749a37459608c7b2)\]
+>
+> </details>
+
 ##### L-If: Boolesche Werte und Vergleiche
 
 Bisher kennen wir in Lispy nur einfache arithmetische Ausdrücke und (seit L-Var) Variablen und Scopes. Mit L-If kommen nun weitere nützliche Features hinzu: Wir führen boolesche Werte (`true`, `false`) ein und können Ausdrücke vergleichen. Zusätzlich führen wir Kontrollstrukturen wie Verzweigung mit `if`/`else` und Schleifen mit `times` ein.
@@ -7336,6 +7345,15 @@ Damit existiert die Zählvariable nur während der Ausführung des Rumpfs und nu
 > Ein zentrales Konzept ist die algorithmische Umsetzung von Typurteilen (z.B. $\Gamma \vdash e : \tau$), die der Typechecker in Java als Funktion `check(Expr)` implementiert. Dabei wird für jeden Ausdruck der Typ berechnet und im Sidetable (`sema.types`) gespeichert, um ihn später im Interpreter zu nutzen. Besonders wichtig ist die Entscheidung für "Truthiness" bei Bedingungen: Statt strikt `bool` zu verlangen, akzeptiert der Typechecker jeden Typ und überlässt die Interpretation dem Interpreter - ähnlich wie in C, wo `0` als `false` und alle anderen Werte als `true` gelten.
 >
 > Der Typechecker arbeitet als zusätzlicher AST-Pass zwischen Nameresolver und Interpreter und stellt sicher, dass nur typkorrekte Programme weiterverarbeitet werden. Er prüft nicht nur Ausdrücke (z.B. Literale, Variablen, arithmetische Operationen), sondern auch Statements wie `if` oder `VarDecl`. Für letztere wird etwa geprüft, ob der Initialisierungsausdruck zum deklarierten Typ passt. Fehler werden sofort gemeldet, sodass der Interpreter keine Laufzeitfehler mehr verarbeiten muss.
+>
+> </details>
+
+> [!TIP]
+>
+> <details open>
+> <summary><strong>🎦 Videos</strong></summary>
+>
+> Vorlesung \[[YT](https://youtu.be/7IkHLaZO6vU)\], \[[HSBI](https://www.hsbi.de/medienportal/video/cb-l-if-typen-und-typechecker/9c3ba92b8939de14b015e7181b1b9979)\]
 >
 > </details>
 
@@ -8934,13 +8952,13 @@ Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
 **Exceptions:**
 
--   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
--   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
--   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
--   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
--   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
--   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
 -   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
+-   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
+-   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
 -   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
+-   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
+-   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
+-   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
+-   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 3b65a96 2026-12-03 markdown: improve code formatting<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> df8b9eb 2026-12-04 lif: add new screencasts (typechecker)<br></sub></sup></p></blockquote>

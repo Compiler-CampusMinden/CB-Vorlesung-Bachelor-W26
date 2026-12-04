@@ -15,6 +15,15 @@
 >
 > </details>
 
+> [!TIP]
+>
+> <details open>
+> <summary><strong>🎦 Videos</strong></summary>
+>
+> Vorlesung \[[YT](https://youtu.be/_ORE0hlQVlU)\], \[[HSBI](https://www.hsbi.de/medienportal/video/cb-l-if-berblick-syntax-und-ast/ce08589a32a9525e749a37459608c7b2)\]
+>
+> </details>
+
 ## L-If: Boolesche Werte und Vergleiche
 
 Bisher kennen wir in Lispy nur einfache arithmetische Ausdrücke und (seit L-Var) Variablen und Scopes. Mit L-If kommen nun weitere nützliche Features hinzu: Wir führen boolesche Werte (`true`, `false`) ein und können Ausdrücke vergleichen. Zusätzlich führen wir Kontrollstrukturen wie Verzweigung mit `if`/`else` und Schleifen mit `times` ein.
@@ -487,4 +496,4 @@ Damit existiert die Zählvariable nur während der Ausführung des Rumpfs und nu
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 97693f0 2026-12-03 lif: fix typo in timesstmt<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 9dc5340 2026-12-04 lif: add new screencasts<br></sub></sup></p></blockquote>
