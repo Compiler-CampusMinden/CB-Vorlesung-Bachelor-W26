@@ -3344,9 +3344,9 @@ protected Expr parseAddExpr() {
     match(PLUS);
 
     List<Expr> ops = new ArrayList<>();
-    ops.add(parseEform());
-    ops.add(parseEform());
-    while (!check(RPAREN)) ops.add(parseEform());
+    ops.add(parseEform()); // first op
+    ops.add(parseEform()); // second op
+    while (!check(RPAREN)) ops.add(parseEform()); // optional ops
 
     match(RPAREN);
 
@@ -3359,6 +3359,31 @@ Auch hier sehen wir wieder das eingangs skizzierte Muster: Für jedes Terminal w
 Nun müssen wir aber noch den Baum mit binären `AddExpr`-Knoten bauen. Dazu laufen wir über die Liste der geparsten Operanden und reduzieren den Stream. Dabei würde `(+ 1 2 3)` von links nach rechts geklammert: `(+ (+ 1 2) 3)`.
 
 **Wichtig**: Challenge (s.u.) beachten!
+
+> [!TIP]
+>
+> ###### Alternative Vorgehensweise
+>
+> Für `parseAddExpr()` oben wurde eine Liste mit den zusätzlichen (optionalen) Operanden aufgebaut und dann am Ende über `reduce()` zusammengefasst.
+>
+> Dies entspricht dem folgenden Aufbau mit wiederholten Zuweisungen an eine Variable:
+>
+> ``` java
+> protected Expr parseAddExpr() {
+>     match(LPAREN);
+>     match(PLUS);
+>
+>     Expr result = parseEform(); // first op
+>     result = new AddExpr(result, parseEform()); // second op
+>     while (!check(RPAREN)) result = new AddExpr(result, parseEform()); // optional ops
+>
+>     match(RPAREN);
+>
+>     return result;
+> }
+> ```
+>
+> Man benötigt hier keine Liste, überschreibt aber die Ergebnisvariable wiederholt.
 
 > [!TIP]
 >
@@ -8953,12 +8978,12 @@ Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 **Exceptions:**
 
 -   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
--   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
--   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
--   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
 -   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
--   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
--   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
 -   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
+-   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
+-   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
+-   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
+-   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
+-   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> df8b9eb 2026-12-04 lif: add new screencasts (typechecker)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> c83ef8c 2026-12-06 lint: add traditional parsing method as further example (rdparser)<br></sub></sup></p></blockquote>

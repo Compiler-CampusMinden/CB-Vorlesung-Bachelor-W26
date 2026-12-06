@@ -278,9 +278,9 @@ protected Expr parseAddExpr() {
     match(PLUS);
 
     List<Expr> ops = new ArrayList<>();
-    ops.add(parseEform());
-    ops.add(parseEform());
-    while (!check(RPAREN)) ops.add(parseEform());
+    ops.add(parseEform()); // first op
+    ops.add(parseEform()); // second op
+    while (!check(RPAREN)) ops.add(parseEform()); // optional ops
 
     match(RPAREN);
 
@@ -293,6 +293,31 @@ Auch hier sehen wir wieder das eingangs skizzierte Muster: Für jedes Terminal w
 Nun müssen wir aber noch den Baum mit binären `AddExpr`-Knoten bauen. Dazu laufen wir über die Liste der geparsten Operanden und reduzieren den Stream. Dabei würde `(+ 1 2 3)` von links nach rechts geklammert: `(+ (+ 1 2) 3)`.
 
 **Wichtig**: Challenge (s.u.) beachten!
+
+> [!TIP]
+>
+> ### Alternative Vorgehensweise
+>
+> Für `parseAddExpr()` oben wurde eine Liste mit den zusätzlichen (optionalen) Operanden aufgebaut und dann am Ende über `reduce()` zusammengefasst.
+>
+> Dies entspricht dem folgenden Aufbau mit wiederholten Zuweisungen an eine Variable:
+>
+> ``` java
+> protected Expr parseAddExpr() {
+>     match(LPAREN);
+>     match(PLUS);
+>
+>     Expr result = parseEform(); // first op
+>     result = new AddExpr(result, parseEform()); // second op
+>     while (!check(RPAREN)) result = new AddExpr(result, parseEform()); // optional ops
+>
+>     match(RPAREN);
+>
+>     return result;
+> }
+> ```
+>
+> Man benötigt hier keine Liste, überschreibt aber die Ergebnisvariable wiederholt.
 
 > [!TIP]
 >
@@ -595,4 +620,4 @@ Implementierung als RD-Parser:
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 3b65a96 2026-12-03 markdown: improve code formatting<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> c83ef8c 2026-12-06 lint: add traditional parsing method as further example (rdparser)<br></sub></sup></p></blockquote>
