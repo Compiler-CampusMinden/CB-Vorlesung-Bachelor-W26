@@ -52,6 +52,8 @@ Durchführung der Vorlesung als *Flipped Classroom* (Carsten) bzw. als *regulär
 
 ### Fahrplan
 
+[Live-Snippets](https://github.com/Compiler-CampusMinden/W26-Live-Coding.git) aus der Vorlesung. Der Code ist nicht weiter aufbereitet und möglicherweise unvollständig oder sogar kaputt - Benutzung auf eigene Gefahr :) (Das Skript ist die Referenz.)
+
 | Monat | Woche vom | Vorlesung (Mo) | Praktikum (Mi) | Edmonton/Minden-Meetings |
 |:--|:--|:--------------------------------------|:--------------|:------------|
 | Oktober | 12.10 | Orga \|\| [Überblick](lecture/00-intro/overview.md) \| [Sprachen](lecture/00-intro/languages.md) \| [Anwendungen](lecture/00-intro/applications.md) | \- |  |
@@ -157,4 +159,4 @@ Wir freuen uns, auch in diesem Semester wieder drei gemeinsame Sitzungen für be
 
 Unless otherwise noted, [this work](https://github.com/Compiler-CampusMinden/CB-Vorlesung-Bachelor) by [BC George](https://github.com/bcg7), [Carsten Gips](https://github.com/cagix) and [contributors](https://github.com/Compiler-CampusMinden/CB-Vorlesung-Bachelor/graphs/contributors) is licensed under [CC BY-SA 4.0](https://github.com/Compiler-CampusMinden/CB-Vorlesung-Bachelor/blob/master/LICENSE.md). See the [credits](https://github.com/Compiler-CampusMinden/CB-Vorlesung-Bachelor/blob/master/CREDITS.md) for a detailed list of contributing projects.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 37c39ef 2026-12-02 orga: add extra tutorium<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 4f223d6 2026-12-07 orga: add snippets repo to readme<br></sub></sup></p></blockquote>
