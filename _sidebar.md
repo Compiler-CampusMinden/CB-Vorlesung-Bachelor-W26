@@ -29,6 +29,9 @@
     - [L-If: Überblick, Syntax und AST](lecture/05-lif/01-lif.md)
     - [L-If: Typen und Typechecker](lecture/05-lif/02-typechecker.md)
   - **Sprache L-Fun: Funktionen (Definition, Aufruf)**
+    - [L-Fun: Überblick, Syntax und AST](lecture/06-lfun/01-lfun.md)
+    - [L-Fun: Benutzerdefinierte Funktionen](lecture/06-lfun/02-functions.md)
+    - [L-Fun: Eingebaute Funktionen (builtins)](lecture/06-lfun/03-builtins.md)
   - **Sprache L-Class: Klassen (Felder, Methoden, Objekte)**
   - **Sprache L-Inherit: Einfachvererbung und dynamischer Dispatch**
   - **Sprache L-Self: native Klassen (inkl. Vererbung)**

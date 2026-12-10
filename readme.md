@@ -65,7 +65,7 @@ Durchführung der Vorlesung als *Flipped Classroom* (Carsten) bzw. als *regulär
 |  | 23.11. | L-Expr: [Intro L-Expr](lecture/03-lexpr/01-lexpr.md) \| [Vorrang](lecture/03-lexpr/02-precedence.md) \| [ANTLR Grammatik](lecture/03-lexpr/03-antlr-grammar.md) \| [ANTLR Visitor](lecture/03-lexpr/04-antlr-visitor.md) | [B04: C-Expr](homework/sheet04-lexpr.md) |  |
 | Dezember | 30.11. | L-Var: [Intro L-Var](lecture/04-lvar/01-lvar.md) \| [Nameresolver](lecture/04-lvar/02-resolver.md) \| [Environments und Interpreter](lecture/04-lvar/03-environments.md) \| [Gesamtbild](lecture/04-lvar/04-integration.md) | **Station 2** | **Mo, 30.11., 17:00 - 18:00 Uhr (online): Minden Presentations** |
 |  | 07.12. | L-If: [Intro L-If](lecture/05-lif/01-lif.md) \| [Typechecker](lecture/05-lif/02-typechecker.md) | [B05: C-Var](homework/sheet05-lvar.md), [B06: C-If](homework/sheet06-lif.md) | **Mo, 07.12., 17:00 - 18:00 Uhr (online): Edmonton Presentations** |
-|  | 14.12. | [L-Fun](lecture/06-lfun/readme.md) | [B06: C-If](homework/sheet06-lif.md), C-Fun |  |
+|  | 14.12. | L-Fun: [Intro L-Fun](lecture/06-lfun/01-lfun.md) | [B06: C-If](homework/sheet06-lif.md), C-Fun |  |
 |  | *21.12.* | **Weihnachtspause** | \- |  |
 |  | *28.12.* | **Weihnachtspause** | \- |  |
 | Januar | 04.01. | [L-Class](lecture/07-lclass/readme.md) | **Station 3** |  |
@@ -159,4 +159,4 @@ Wir freuen uns, auch in diesem Semester wieder drei gemeinsame Sitzungen für be
 
 Unless otherwise noted, [this work](https://github.com/Compiler-CampusMinden/CB-Vorlesung-Bachelor) by [BC George](https://github.com/bcg7), [Carsten Gips](https://github.com/cagix) and [contributors](https://github.com/Compiler-CampusMinden/CB-Vorlesung-Bachelor/graphs/contributors) is licensed under [CC BY-SA 4.0](https://github.com/Compiler-CampusMinden/CB-Vorlesung-Bachelor/blob/master/LICENSE.md). See the [credits](https://github.com/Compiler-CampusMinden/CB-Vorlesung-Bachelor/blob/master/CREDITS.md) for a detailed list of contributing projects.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 4f223d6 2026-12-07 orga: add snippets repo to readme<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> c256f30 2026-12-10 lecture: add l-fun intro (#485)<br></sub></sup></p></blockquote>
