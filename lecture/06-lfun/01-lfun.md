@@ -313,7 +313,7 @@ Wenn weniger Argumente übergeben werden als Parameter vorhanden sind, werden di
 
 Bei `(defn f ((x:int 10) (y:int)) ...)` wäre `(f 2)` ein Fehler! Das Argument `2` bindet an `x` (das passt), während für `y` das Argument im Aufruf fehlt. Da `y` aber auch keinen Defaultwert deklariert hat, kann `y` nicht gebunden werden - Fehler.
 
-Die Ausdrücke für die Defaultwerte werden (falls nötig) im Parameter-Scope des Aufrufs und von links nach rechts in der Parameterliste ausgewertet. Der Parameter-Scope ist ein Kind des Definitions-Environments der Funktion. Entsprechend könnten Ausdrücke auf Namen im Definitions-Scope verweisen oder auf weiter links stehende Parameter referenzieren, da diese vorher gebunden werden.
+Die Ausdrücke für die Defaultwerte werden (falls nötig) im Parameter-Scope des Aufrufs und von links nach rechts in der Parameterliste ausgewertet. Der Parameter-Scope ist ein Kind des Definitions-Environments der Funktion. Entsprechend könnten Ausdrücke auf Namen im Definitions-Scope verweisen.
 
 > [!IMPORTANT]
 >
@@ -709,4 +709,4 @@ Die Erweiterung des AST-Builders ist diesmal einfach und bleibt als Fingerübung
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> c256f30 2026-12-10 lecture: add l-fun intro (#485)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> ed0c739 2026-12-10 lfun: add userdefined functions (#486)<br></sub></sup></p></blockquote>
