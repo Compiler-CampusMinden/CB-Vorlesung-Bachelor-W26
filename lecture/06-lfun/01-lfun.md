@@ -422,6 +422,18 @@ Da Lispy statisch typisiert ist, brauchen wir noch eine Möglichkeit, den Typ ei
 
 > [!TIP]
 >
+> ### Funktionen als *First-Class Citizen*
+>
+> In Lispy sind Funktionen Werte erster Klasse ("first-class citizens").
+>
+> Das bedeutet: Eine Funktion kann wie eine Zahl oder eine Zeichenkette in einer Variablen gespeichert, als Argument an eine andere Funktion übergeben und als Ergebnis zurückgegeben werden. Eine zurückgegebene lokale Funktion bildet dabei eine Closure und kann weiterhin auf Variablen aus ihrer Definitionsumgebung zugreifen.
+>
+> So lassen sich beispielsweise Funktionen schreiben, die neue Funktionen erzeugen. Anders als in C, wo dafür meist Funktionszeiger verwendet werden, oder in Java und C++, wo spezielle Sprachmittel wie Lambdas und funktionale Interfaces beziehungsweise Funktionsobjekte zum Einsatz kommen, behandelt Lispy **Funktionen unmittelbar als reguläre Werte**.
+>
+> **Einschränkung**: Unsere Implementierung hat allerdings eine bewusste Einschränkung: Wird eine lokale Funktion mit Defaultparametern als Closure zurückgegeben, können diese Defaults beim späteren Aufruf nicht verwendet werden. In diesem Fall müssen alle Parameter explizit angegeben werden. Das ändert nichts daran, dass die Funktion als Wert behandelt wird; es schränkt lediglich die möglichen Aufrufe ein.
+
+> [!TIP]
+>
 > ### Exkurs: Veränderliche Environments vs. persistente Environments als Closure
 >
 > Wer genau hinschaut, stellt fest, dass die Lispy-Closures recht großzügig sind. Sie schließen immer den **gesamten** lokalen Kontext mit ein - auch Namen, die erst später in diesem Kontext hinzugefügt werden (oder geändert würden, wenn wir eine Zuweisung hätten), würden mit eingeschlossen.
@@ -709,4 +721,4 @@ Die Erweiterung des AST-Builders ist diesmal einfach und bleibt als Fingerübung
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> ed0c739 2026-12-10 lfun: add userdefined functions (#486)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> c858b7a 2026-12-12 lfun: add remarks on functions as first-class citizens (intro)<br></sub></sup></p></blockquote>

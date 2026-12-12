@@ -322,7 +322,7 @@ public class SemaInfo {
     var astBuilder = new LispyAstBuilderLfun();
     var ast = astBuilder.visitLfun(tree);
 
-    SemaInfo sema = new SemaInfo().preloadFun(PRINT);
+    var sema = new SemaInfo().preloadFun(PRINT);
 
     new NameResolverLfun().resolve(ast, sema);
     new TypeCheckerLfun().check(ast, sema);
@@ -438,4 +438,4 @@ public class SemaInfo {
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> d79c2b9 2026-12-11 lfun: add builtin functions (#487)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 76cbfaa 2026-12-12 lfun: replace some more var with actual type<br></sub></sup></p></blockquote>

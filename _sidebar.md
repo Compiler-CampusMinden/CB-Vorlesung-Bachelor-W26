@@ -42,3 +42,4 @@
   - [Blatt 04: L-Expr und C-Expr (Multiplikation/Division, Vorrang und ANTLR)](homework/sheet04-lexpr.md)
   - [Blatt 05: L-Var und C-Var (Variablen, State, Scopes)](homework/sheet05-lvar.md)
   - [Blatt 06: L-If und C-If (Bool, If/Else, Schleifen)](homework/sheet06-lif.md)
+  - [Blatt 07: L-Fun und C-Fun (Funktionen)](homework/sheet07-lfun.md)

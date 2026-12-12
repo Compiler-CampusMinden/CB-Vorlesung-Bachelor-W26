@@ -51,7 +51,7 @@ Wir erweitern C-Var aus dem letzten Übungsblatt zu **C-If**. Unterstützt wird 
 
 Wir wollen die neuen Features zunächst direkt in C++ ausprobieren.
 
-Schreiben Sie ein C++-Programm `lif.cpp` mit dem üblichen `main()`-Block und untersuchen Sie aktiv die neuen Features von Mini-C++. Ergänzen Sie an geeigneten Stellen `std::cout`-Ausgaben, sodass die Werte sichtbar werden.
+Schreiben Sie ein C++-Programm `if.cpp` mit dem üblichen `main()`-Block und untersuchen Sie aktiv die neuen Features von Mini-C++. Ergänzen Sie an geeigneten Stellen `std::cout`-Ausgaben, sodass die Werte sichtbar werden.
 
 Übersetzen Sie es mit g++/clang und prüfen Sie, ob jeweils das Ergebnis Ihren Erwartungen entspricht.
 
@@ -95,4 +95,4 @@ Formulieren Sie die Typregel für `times`. Nutzen Sie dabei die Notation $\Gamma
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 63b74b2 2026-12-02 lecture: add l-if (#483)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 9dab28e 2026-12-12 homework: fix name of demo program<br></sub></sup></p></blockquote>

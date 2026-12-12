@@ -168,7 +168,7 @@ In diesem neuen Environment binden wir paarweise die Parameter an die übergeben
 Danach interpretieren wir den Funktionskörper. Dies ist ein `BlockStmt`, und wir hatten in L-Var in `exec()` ungefähr diesen Code dafür:
 
 ``` java
-    case BlockStmt(var s) -> {
+    case BlockStmt(List<Stmt> s) -> {
         env = new Env(env);
         s.forEach(this::exec);
         env = env.parent();
@@ -313,6 +313,10 @@ Der Resolver muss sich dazu merken, ob er gerade eine Funktion verarbeitet. Dies
     }
 ```
 
+Der Typechecker wird den Typ der Expression im `ReturnStmt` prüfen und mit dem deklarierten Rückgabetyp der Funktion vergleichen.
+
+Weitere sinnvolle Prüfungen, etwa dass es auf jedem Pfad durch die Funktion ein `return` gibt oder dass pro Pfad nicht mehrere `return` auftreten, lassen wir in Lispy weg. Die dafür notwendige Kontrollflussanalyse würde den Rahmen unseres Moduls deutlich sprengen.
+
 ## Hoisting von Funktionen
 
 Hoisting macht pro Scope die Funktionsdefinitionen vorab bekannt, bevor irgendwelche Namen aufgelöst werden. Auf diese Weise kann man das Problem bei sich gegenseitig aufrufenden Funktionen umgehen, dass mindestens ein Aufruf passiert (und geprüft bzw. ausgeführt werden muss), bevor die Definition verarbeitet wurde.
@@ -339,7 +343,7 @@ Für den `NameResolverLfun` könnte das so aussehen:
 ```
 
 ``` java
-    case BlockStmt(var s) -> {
+    case BlockStmt(List<Stmt> s) -> {
         beginScope();
         hoistFunctions(s, scope); // pseudo forward declarations
         s.forEach(this::resolve);
@@ -372,7 +376,7 @@ public class InterpreterLfun extends InterpreterLif {
                 // env.define(name, new FunVal(params, body, env)) already done via hoistFunctions()
             }
 
-            case BlockStmt(var s) -> {
+            case BlockStmt(List<Stmt> s) -> {
                 env = new Env(env);
                 hoistFunctions(s, env); // pseudo forward declarations
                 s.forEach(this::exec);
@@ -410,7 +414,7 @@ Interessanter ist die Prüfung einer `CallExpr`:
 ``` java
     case CallExpr(Expr callee, List<Expr> args) -> {
         Type calleeType = check(callee);
-        if (!(calleeType instanceof FunType(var params, var ft)))
+        if (!(calleeType instanceof FunType(List<Type> params, Type ft)))
             throw new RuntimeException("call: function expected,");
         if (callee instanceof VarExpr v && sema.decls.get(v).decl() instanceof FunDecl f)
             checkArgsWithDefaults(args, f.params()); // use default params if needed
@@ -485,6 +489,41 @@ protected void checkFullArguments(List<Expr> args, List<Type> params) {
 > In `checkFullArguments()` prüfen wir zunächst, ob die Längen der Parameterliste und der Argumentliste gleich sind. Falls ja, prüfen wir die Typen von Parametern und Argumenten paarweise. Diese Funktion wird beim Prüfen von Closures genutzt, weil hier an der Aufrufstelle nur das `FunType` bekannt ist und Informationen über mögliche Defaultparameter fehlen.
 >
 > In `checkArgsWithDefaults()` haben wir den Fall, dass wir bei Bedarf Defaultwerte nutzen können. Wir schließen zunächst aus, dass wir mehr Argumente als Funktionsparameter haben. Weniger Argumente als Funktionsparameter sind ok, so lange wir für die restlichen Parameter Defaults haben. Wir skippen entsprechend so viele Parameter, wie wir Argumente bekommen haben, und prüfen für die restlichen Parameter, ob der Initialisierungsausdruck gesetzt ist. Wenn das erfüllt ist, müssen wir nun nur noch die vorhanden Argumente mit den dazugehörigen Parametern paarweise prüfen (deshalb das `limit()` auf die Anzahl der Argumente).
+
+## Defaultwerte im Interpreter für Funktionen
+
+Wir haben bisher für unsere Typen passende Defaultwerte im Interpreter definiert; beispielsweise nutzt unser Lispy-Interpreter für nicht initialisierte `int`-Variablen den Wert 0.
+
+Für `void` haben wir oben bereits einen passenden Wert definiert: `UNIT`.
+
+Für den `FunType` wird es spannender. Wir haben im `FunType` die Liste der Parametertypen und den Rückgabetyp der Funktion. Wir müssen nun ein `Value` bauen, welches kompatibel zu `Callable` ist und bei einem Aufruf im Interpreter nichts tut (eine [*NOOP*](https://de.wikipedia.org/wiki/Nulloperation) realisiert). Die Rückgabe können wir aus dem Defaultwert für den Rückgabetyp im `FunType` bestimmen:
+
+``` java
+@Override
+protected Value defaultFor(Type t) {
+    if (t == VOID) return UNIT;
+    if (t instanceof FunType ft) return (NativeFunVal) _ -> defaultFor(ft.type());
+    return super.defaultFor(t);
+}
+```
+
+Unabhängig von den übergebenen Argumenten liefert der Lambda-Ausdruck stets den Defaultwert für den Rückgabetyp der Funktion.
+
+Damit sollte dann beispielsweise das Programm
+
+``` clojure
+(def x : ((int) -> int))
+(x 1)
+```
+
+den Default für `int` liefern (eine 0), und
+
+``` clojure
+(def x : (() -> void))
+(x)
+```
+
+sollte `UNIT` liefern (der Default für `void`).
 
 ## Wrap-Up
 
@@ -631,4 +670,4 @@ protected void checkFullArguments(List<Expr> args, List<Type> params) {
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> d79c2b9 2026-12-11 lfun: add builtin functions (#487)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 727ab1f 2026-12-12 lfun: add discussion on funtype default<br></sub></sup></p></blockquote>

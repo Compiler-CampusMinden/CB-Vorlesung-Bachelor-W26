@@ -69,7 +69,7 @@ Durchführung der Vorlesung als *Flipped Classroom* (Carsten) bzw. als *regulär
 |  | 23.11. | L-Expr: [Intro L-Expr](#id-9fb6f7eb249b8f4638db93995fb9ed91174500e2) \| [Vorrang](#id-3b77e4be5a2314d1b8ca4913379e49498c040ad0) \| [ANTLR Grammatik](#id-2e5ecf5bc552fd7f2cdf3903747b45e30328286a) \| [ANTLR Visitor](#id-f47140a0e1424b798887e57fe5e33325a47a4010) | [B04: C-Expr](#id-0f8d2eb5b0660d6fee0e550d3ec7fd7710efc45f) |  |
 | Dezember | 30.11. | L-Var: [Intro L-Var](#id-8007b683876fb3de06cd40faef7a5473c054bd93) \| [Nameresolver](#id-9654002d37c46a4a096ab46b015056812e7cdfd4) \| [Environments und Interpreter](#id-6fbe930997449265a9d599ec2ac6a27c02d3a9d8) \| [Gesamtbild](#id-66f5b6de521db28f066c73c170b61741af8a0710) | **Station 2** | **Mo, 30.11., 17:00 - 18:00 Uhr (online): Minden Presentations** |
 |  | 07.12. | L-If: [Intro L-If](#id-9eafa3f505cf41b64d23b75ef71eef7e2494b651) \| [Typechecker](#id-07438d629c3bc124985685b869a1bcab14bfac3d) | [B05: C-Var](#id-98118cc81d6a530ca49ad4f799cdefcae735a708), [B06: C-If](#id-a5500f88117058f00686dab12ad71c93a04aec4a) | **Mo, 07.12., 17:00 - 18:00 Uhr (online): Edmonton Presentations** |
-|  | 14.12. | L-Fun: [Intro L-Fun](#id-2efe2ca50af3059d94304cd3b016e24e7872253a) \| [Userdefined Funktionen](#id-f35bd010b261e482dccf005b4e13b6ada89e6460) \| [Builtin-Funktionen](#id-d43ede5eb113949b2708f90d8eb0058561ddb19c) | [B06: C-If](#id-a5500f88117058f00686dab12ad71c93a04aec4a), C-Fun |  |
+|  | 14.12. | L-Fun: [Intro L-Fun](#id-2efe2ca50af3059d94304cd3b016e24e7872253a) \| [Userdefined Funktionen](#id-f35bd010b261e482dccf005b4e13b6ada89e6460) \| [Builtin-Funktionen](#id-d43ede5eb113949b2708f90d8eb0058561ddb19c) | [B06: C-If](#id-a5500f88117058f00686dab12ad71c93a04aec4a), [B07: C-Fun](#id-b865d67651b916d9b6ac96b25d4af778e48bef50) |  |
 |  | *21.12.* | **Weihnachtspause** | \- |  |
 |  | *28.12.* | **Weihnachtspause** | \- |  |
 | Januar | 04.01. | [L-Class](#id-883bc38559a6155ddb7626d1df4fa119f5b21780) | **Station 3** |  |
@@ -8285,6 +8285,18 @@ Da Lispy statisch typisiert ist, brauchen wir noch eine Möglichkeit, den Typ ei
 
 > [!TIP]
 >
+> ###### Funktionen als *First-Class Citizen*
+>
+> In Lispy sind Funktionen Werte erster Klasse ("first-class citizens").
+>
+> Das bedeutet: Eine Funktion kann wie eine Zahl oder eine Zeichenkette in einer Variablen gespeichert, als Argument an eine andere Funktion übergeben und als Ergebnis zurückgegeben werden. Eine zurückgegebene lokale Funktion bildet dabei eine Closure und kann weiterhin auf Variablen aus ihrer Definitionsumgebung zugreifen.
+>
+> So lassen sich beispielsweise Funktionen schreiben, die neue Funktionen erzeugen. Anders als in C, wo dafür meist Funktionszeiger verwendet werden, oder in Java und C++, wo spezielle Sprachmittel wie Lambdas und funktionale Interfaces beziehungsweise Funktionsobjekte zum Einsatz kommen, behandelt Lispy **Funktionen unmittelbar als reguläre Werte**.
+>
+> **Einschränkung**: Unsere Implementierung hat allerdings eine bewusste Einschränkung: Wird eine lokale Funktion mit Defaultparametern als Closure zurückgegeben, können diese Defaults beim späteren Aufruf nicht verwendet werden. In diesem Fall müssen alle Parameter explizit angegeben werden. Das ändert nichts daran, dass die Funktion als Wert behandelt wird; es schränkt lediglich die möglichen Aufrufe ein.
+
+> [!TIP]
+>
 > ###### Exkurs: Veränderliche Environments vs. persistente Environments als Closure
 >
 > Wer genau hinschaut, stellt fest, dass die Lispy-Closures recht großzügig sind. Sie schließen immer den **gesamten** lokalen Kontext mit ein - auch Namen, die erst später in diesem Kontext hinzugefügt werden (oder geändert würden, wenn wir eine Zuweisung hätten), würden mit eingeschlossen.
@@ -8713,7 +8725,7 @@ In diesem neuen Environment binden wir paarweise die Parameter an die übergeben
 Danach interpretieren wir den Funktionskörper. Dies ist ein `BlockStmt`, und wir hatten in L-Var in `exec()` ungefähr diesen Code dafür:
 
 ``` java
-    case BlockStmt(var s) -> {
+    case BlockStmt(List<Stmt> s) -> {
         env = new Env(env);
         s.forEach(this::exec);
         env = env.parent();
@@ -8858,6 +8870,10 @@ Der Resolver muss sich dazu merken, ob er gerade eine Funktion verarbeitet. Dies
     }
 ```
 
+Der Typechecker wird den Typ der Expression im `ReturnStmt` prüfen und mit dem deklarierten Rückgabetyp der Funktion vergleichen.
+
+Weitere sinnvolle Prüfungen, etwa dass es auf jedem Pfad durch die Funktion ein `return` gibt oder dass pro Pfad nicht mehrere `return` auftreten, lassen wir in Lispy weg. Die dafür notwendige Kontrollflussanalyse würde den Rahmen unseres Moduls deutlich sprengen.
+
 ##### Hoisting von Funktionen
 
 Hoisting macht pro Scope die Funktionsdefinitionen vorab bekannt, bevor irgendwelche Namen aufgelöst werden. Auf diese Weise kann man das Problem bei sich gegenseitig aufrufenden Funktionen umgehen, dass mindestens ein Aufruf passiert (und geprüft bzw. ausgeführt werden muss), bevor die Definition verarbeitet wurde.
@@ -8884,7 +8900,7 @@ Für den `NameResolverLfun` könnte das so aussehen:
 ```
 
 ``` java
-    case BlockStmt(var s) -> {
+    case BlockStmt(List<Stmt> s) -> {
         beginScope();
         hoistFunctions(s, scope); // pseudo forward declarations
         s.forEach(this::resolve);
@@ -8917,7 +8933,7 @@ public class InterpreterLfun extends InterpreterLif {
                 // env.define(name, new FunVal(params, body, env)) already done via hoistFunctions()
             }
 
-            case BlockStmt(var s) -> {
+            case BlockStmt(List<Stmt> s) -> {
                 env = new Env(env);
                 hoistFunctions(s, env); // pseudo forward declarations
                 s.forEach(this::exec);
@@ -8955,7 +8971,7 @@ Interessanter ist die Prüfung einer `CallExpr`:
 ``` java
     case CallExpr(Expr callee, List<Expr> args) -> {
         Type calleeType = check(callee);
-        if (!(calleeType instanceof FunType(var params, var ft)))
+        if (!(calleeType instanceof FunType(List<Type> params, Type ft)))
             throw new RuntimeException("call: function expected,");
         if (callee instanceof VarExpr v && sema.decls.get(v).decl() instanceof FunDecl f)
             checkArgsWithDefaults(args, f.params()); // use default params if needed
@@ -9030,6 +9046,41 @@ protected void checkFullArguments(List<Expr> args, List<Type> params) {
 > In `checkFullArguments()` prüfen wir zunächst, ob die Längen der Parameterliste und der Argumentliste gleich sind. Falls ja, prüfen wir die Typen von Parametern und Argumenten paarweise. Diese Funktion wird beim Prüfen von Closures genutzt, weil hier an der Aufrufstelle nur das `FunType` bekannt ist und Informationen über mögliche Defaultparameter fehlen.
 >
 > In `checkArgsWithDefaults()` haben wir den Fall, dass wir bei Bedarf Defaultwerte nutzen können. Wir schließen zunächst aus, dass wir mehr Argumente als Funktionsparameter haben. Weniger Argumente als Funktionsparameter sind ok, so lange wir für die restlichen Parameter Defaults haben. Wir skippen entsprechend so viele Parameter, wie wir Argumente bekommen haben, und prüfen für die restlichen Parameter, ob der Initialisierungsausdruck gesetzt ist. Wenn das erfüllt ist, müssen wir nun nur noch die vorhanden Argumente mit den dazugehörigen Parametern paarweise prüfen (deshalb das `limit()` auf die Anzahl der Argumente).
+
+##### Defaultwerte im Interpreter für Funktionen
+
+Wir haben bisher für unsere Typen passende Defaultwerte im Interpreter definiert; beispielsweise nutzt unser Lispy-Interpreter für nicht initialisierte `int`-Variablen den Wert 0.
+
+Für `void` haben wir oben bereits einen passenden Wert definiert: `UNIT`.
+
+Für den `FunType` wird es spannender. Wir haben im `FunType` die Liste der Parametertypen und den Rückgabetyp der Funktion. Wir müssen nun ein `Value` bauen, welches kompatibel zu `Callable` ist und bei einem Aufruf im Interpreter nichts tut (eine [*NOOP*](https://de.wikipedia.org/wiki/Nulloperation) realisiert). Die Rückgabe können wir aus dem Defaultwert für den Rückgabetyp im `FunType` bestimmen:
+
+``` java
+@Override
+protected Value defaultFor(Type t) {
+    if (t == VOID) return UNIT;
+    if (t instanceof FunType ft) return (NativeFunVal) _ -> defaultFor(ft.type());
+    return super.defaultFor(t);
+}
+```
+
+Unabhängig von den übergebenen Argumenten liefert der Lambda-Ausdruck stets den Defaultwert für den Rückgabetyp der Funktion.
+
+Damit sollte dann beispielsweise das Programm
+
+``` clojure
+(def x : ((int) -> int))
+(x 1)
+```
+
+den Default für `int` liefern (eine 0), und
+
+``` clojure
+(def x : (() -> void))
+(x)
+```
+
+sollte `UNIT` liefern (der Default für `void`).
 
 ##### Wrap-Up
 
@@ -9471,7 +9522,7 @@ public class SemaInfo {
     var astBuilder = new LispyAstBuilderLfun();
     var ast = astBuilder.visitLfun(tree);
 
-    SemaInfo sema = new SemaInfo().preloadFun(PRINT);
+    var sema = new SemaInfo().preloadFun(PRINT);
 
     new NameResolverLfun().resolve(ast, sema);
     new TypeCheckerLfun().check(ast, sema);
@@ -10563,7 +10614,7 @@ Wir erweitern C-Var aus dem letzten Übungsblatt zu **C-If**. Unterstützt wird 
 
 Wir wollen die neuen Features zunächst direkt in C++ ausprobieren.
 
-Schreiben Sie ein C++-Programm `lif.cpp` mit dem üblichen `main()`-Block und untersuchen Sie aktiv die neuen Features von Mini-C++. Ergänzen Sie an geeigneten Stellen `std::cout`-Ausgaben, sodass die Werte sichtbar werden.
+Schreiben Sie ein C++-Programm `if.cpp` mit dem üblichen `main()`-Block und untersuchen Sie aktiv die neuen Features von Mini-C++. Ergänzen Sie an geeigneten Stellen `std::cout`-Ausgaben, sodass die Werte sichtbar werden.
 
 Übersetzen Sie es mit g++/clang und prüfen Sie, ob jeweils das Ergebnis Ihren Erwartungen entspricht.
 
@@ -10600,6 +10651,179 @@ Leiten Sie den Interpreter für C-If von `InterpreterCvar` ab und ergänzen Sie 
 #### A6.3: Vertiefung: Typechecker (\*\*\*)
 
 Formulieren Sie die Typregel für `times`. Nutzen Sie dabei die Notation $\Gamma \vdash e : \tau$ für Ausdrücke und $\Gamma \vdash s : \texttt{ok}$ für typkorrekte Statements. Achten Sie insbesondere darauf, welchen Typ der Zählerausdruck haben muss und welchen Typ die gebundene Zählvariable besitzt.
+
+<a id="id-b865d67651b916d9b6ac96b25d4af778e48bef50"></a>
+
+### Blatt 07: L-Fun und C-Fun (Funktionen)
+
+#### A7.1: L-Fun: Ablauf von Funktionen und Scopes/Closures (\*)
+
+Betrachten Sie das folgende Lispy-Programm:
+
+``` clojure
+(defn makeAdder ((x : int)) : ((int) -> int)
+    (defn addN ((n : int)) : int
+        (return (+ n x)))
+    (return addN))
+
+(def addFive : ((int) -> int) (makeAdder 5))
+(def addTen  : ((int) -> int) (makeAdder 10))
+
+(+ (addFive 3) (addTen 3))
+```
+
+Welchen Wert hat der letzte Ausdruck, und welche Umgebung wird jeweils von `addN` eingefangen?
+
+Erklären Sie die Abläufe im Nameresolver, Typechecker und Interpreter anhand der Implementierungsskizze im Skript. Unterscheiden Sie ausdrücklich zwischen den einmalig aufgebauten Symboltabellen (Resolver-Scopes) und den bei jedem Funktionsaufruf neu erzeugten Interpreter-Environments.
+
+#### A7.2: L-Fun: Definition von Builtin-Funktionen (\*\*)
+
+Im Skript wurde `print : int -> void` als native Funktion in die Lispy-Pipeline eingebunden.
+
+Entwerfen Sie eine Funktion mit **mindestens zwei Parametern** und einem **nicht-`void`-Rückgabetyp**. Geben Sie ihre Definition mittels `BuiltinFunDef` an.
+
+Funktioniert Ihr Builtin unmittelbar mit dem im Skript gezeigten Tooling? Unterscheiden Sie dabei zwischen der **Typprüfung des Aufrufs** und der **Java-Implementierung**, die die ausgewerteten `Value`-Objekte verarbeitet. Welche Annahmen muss diese Implementierung über Anzahl und Typen der Argumente machen?
+
+#### A7.3: C-Fun: Funktionen in Mini-C++ (\*\*)
+
+Wir erweitern C-If aus dem letzten Übungsblatt zu **C-Fun**. Ausgangspunkt ist Ihre bestehende ANTLR-Pipeline aus C-If.
+
+> [!IMPORTANT]
+>
+> ##### Waschzettel: In (Mini-) C++ sieht es so aus ...
+>
+> | Zweck | L-Fun (Lispy) | C-Fun (Mini-C++) |
+> |:--------------|:----------------------------|:---------------------------|
+> | Funktionsdefinition | `(defn foo ((x:int)) : int  ...)` | `int foo(int x) { ... }` |
+> | Rückgabe mit Wert | `(return (+ x 1))` | `return x+1;` |
+> | Aufruf als Ausdruck | `(foo 1)` | `foo(1)` |
+> | Aufruf als Statement | `(foo 1)` | `foo(1);` |
+> | Aufruf über Ausdruck | `((makeAdder 5) 3)` | n.a. |
+> | Funktion ohne Rückgabewert | `: void` | `void` |
+> | Funktionen und Scopes | `definition scope <- parameter scope <- function body scope` | `global scope <- parameter scope <- function body scope` |
+> | Defaultparameter | `(defn f ((x:int 42) (y:int)) : int  ...)` | n.a. |
+> | Hoisting | für Funktionen, pro Scope | **für Funktionen, globaler Scope** |
+> | Funktionswerte und Closures | `(def a : ((int) -> int) foo)  (a 3)` | n.a. |
+> | Rekursive Funktionen | `(defn bar (()) : void  (bar))` | `void bar() { bar(); }` |
+> | Native Funktion (Ausgabe) | `(print 42)` | `print_int(42);` |
+>
+> Für C-Fun gelten in Anlehnung an echtes C++ folgende Festlegungen; Abweichungen von C++ sind unten erläutert:
+>
+> -   **Funktionsdefinitionen** stehen ausschließlich auf **oberster Programmebene**.
+> -   Funktionen haben null oder mehr Parameter der bereits unterstützten Typen.
+> -   **Aufrufe** erfolgen ausschließlich über einen **Funktionsnamen**.
+> -   C-Fun unterstützt **weder Defaultargumente noch Closures oder Lambdas**.
+> -   C-Fun kennt **keine Funktionswerte** - Aufrufe können nicht über eine Variable mit Funktionswert und nicht über einen beliebigen Callee-Ausdruck erfolgen.
+> -   **Funktionsdefinitionen** werden auf **oberster Ebene gehoistet**. Deshalb sind gegenseitige Aufrufe ohne Vorwärtsdeklaration in C-Fun zulässig.
+> -   `return` mit Ausdruck ist in Funktionen mit Rückgabewert zulässig. Eine `void`-Funktion endet am Ende ihres Körpers.
+> -   `print_int : int -> void` steht als native Funktion zur Ausgabe von Integern auf der Konsole zur Verfügung.
+>
+> **Abgrenzung zu echtem C++**:
+>
+> C++ unterstützt Defaultargumente. Beim Aufruf können nur Argumente **am Ende der Argumentliste** weggelassen werden, sofern für diese Defaults verfügbar sind. C-Fun/Mini-C++ verzichtet zur Vereinfachung darauf.
+>
+> In C++ werden Closures über spezielle Sprachmittel wie Lambdas oder Funktionsobjekte realisiert. Zur Vereinfachung lassen wir dieses Feature in C-Fun/Mini-C++ weg.
+>
+> Eine `void`-Funktion endet durch Erreichen des Körperendes; `return;` (ohne Ausdruck) wird in C-Fun nicht unterstützt.
+>
+> **Wichtig**: **In echtem C++ gibt es *kein* Hoisting!** C++ unterscheidet zwischen Deklaration und Definition. Eine Funktion muss vor ihrer Verwendung mindestens deklariert sein; ihre Definition darf später folgen. Dafür kann man eine "Vorwärtsdeklaration" (*forward declaration*) verwenden. Beispiel mit der Vorwärtsdeklarierung der Funktion `bar()`, die vor ihrer Definition durch `foo()` aufgerufen wird:
+>
+> ``` cpp
+> int bar(int);               // forward declaration for bar()
+>
+> int foo(int n) {
+>     if (n == 0) {
+>         return 0;
+>     } else {
+>         return bar(n-1);
+>     }
+> }
+>
+> int bar(int n) {
+>     if (n == 0) {
+>         return 1;
+>     } else {
+>         return foo(n-1);
+>     }
+> }
+> ```
+>
+> Damit unsere Mini-C++-Toolchain nicht zu komplex wird, werden wir **abweichend** vom echten C++ **Hoisting für Funktionen im globalen Scope** benutzen. Damit entfällt in Mini-C++ der Bedarf für Vorwärtsdeklarationen - gleichzeitig ist nicht mehr jedes Programm in Mini-C++ kompatibel mit dem echten C++.
+>
+> Unser Mini-C++ bekommt eine native Funktion `print_int : int -> void` analog zum Beispiel im Skript.
+
+##### Schritt 1: C-Fun ausprobieren
+
+Wir wollen die neuen Features zunächst direkt in C++ ausprobieren.
+
+Schreiben Sie ein C++-Programm `fun.cpp` mit dem üblichen `main()`-Block und untersuchen Sie aktiv die neuen Features von Mini-C++. Ergänzen Sie an geeigneten Stellen `std::cout`-Ausgaben, sodass die Werte sichtbar werden.
+
+Übersetzen Sie es mit g++/clang und prüfen Sie, ob jeweils das Ergebnis Ihren Erwartungen entspricht.
+
+##### Schritt 2: C-Fun-Grammatiken und AST ergänzen
+
+1.  Ergänzen Sie die **konkrete Grammatik** um passende Regeln für die neuen Sprachkonstrukte. Orientieren Sie sich dabei am Vorgehen im Skript.
+
+2.  Leiten Sie aus der konkreten Grammatik die notwendigen Ergänzungen Ihrer **ANTLR-Grammatik** ab.
+
+3.  Ergänzen Sie die **abstrakte Grammatik** und leiten Sie daraus die neuen Knotentypen für den AST ab.
+
+4.  Leiten Sie den **AST-Builder** für C-Fun vom C-If-AST-Builder ab und ergänzen Sie die neuen Regeln. Testen Sie Ihren Code.
+
+##### Schritt 3: Nameresolver ableiten und ergänzen
+
+Leiten Sie den Nameresolver für C-Fun von `NameResolverCif` ab und ergänzen Sie die neuen Regeln. Testen Sie Ihren Code.
+
+##### Schritt 4: Typechecker ableiten und ergänzen
+
+Leiten Sie den Typechecker für C-Fun von `TypeCheckerCif` ab und ergänzen Sie die neuen Regeln. Testen Sie Ihren Code.
+
+##### Schritt 5: Interpreter ableiten und ergänzen
+
+Leiten Sie den Interpreter für C-Fun von `InterpreterCif` ab und ergänzen Sie die neuen Regeln. Testen Sie Ihren Code.
+
+#### A7.4: Vertiefung: Funktionen als Argumente (\*\*\*)
+
+In L-Fun sind Funktionen Werte. Im Skript wurde gezeigt, wie man Funktionen an Variablen bindet und aus einer Funktion zurückgibt. Untersuchen Sie nun, wie eine Funktion **als Argument** an eine andere Funktion übergeben wird.
+
+1.  Schreiben Sie ein kurzes L-Fun-Programm mit einer Funktion `applyTwice()`, die eine Funktion vom Typ `((int) -> int)` und einen Integer entgegennimmt. Sie soll die übergebene Funktion zweimal hintereinander anwenden und das Ergebnis zurückgeben.
+2.  Übergeben Sie `applyTwice()` einmal eine benannte Funktion und einmal eine Closure. Geben Sie für beide Aufrufe das erwartete Ergebnis an.
+3.  Skizzieren Sie für diese Aufrufe den relevanten AST, die Typprüfung des Funktionsparameters und die Environment-Kette beim Ausführen.
+4.  Erläutern Sie, warum der Typechecker in unserer Lispy-Implementierung beim Aufruf über den Parameter keine Defaultparameter der übergebenen Funktion nutzen kann.
+
+#### A7.5: Vertiefung: Eine REPL für den Interpreter bauen (\*\*\*)
+
+Eine REPL (Read-Eval-Print-Loop) ist ein Interpreter, der einen Prompt ausgibt, eine Eingabe einliest, diese parst, prüft und interpretiert, anschließend das Ergebnis ausgibt und danach wieder einen Prompt ausgibt.
+
+Schreiben Sie nun für Ihren C-Fun-Interpreter eine einfache REPL.
+
+<details>
+
+Sie können einen Prompt ausgeben und die Eingabe als String einlesen mit `String line = IO.readln("> ");`. Diesen String sollten Sie um etwaige Leerzeichen am Anfang und Ende bereinigen (Methoden in der Klasse `String`). Dann können Sie diese Eingabe in Ihre C-Fun-Pipeline stecken (Lexer/Parser/AST/Nameresolver/Typechecker/Interpreter) und das Ergebnis mit `IO.println()` wieder ausgeben.
+
+Da der Interpreter ein `Value` liefert, bietet es sich an, eine Art Pretty-Printing für `Value` zu definieren. Dies kann beispielsweise eine Hilfsmethode an geeigneter Stelle sein:
+
+``` java
+private static String pretty(Value v) {
+    return switch (v) {
+        case IntVal(var val) -> String.valueOf(val);
+        case BoolVal(var val) -> String.valueOf(val);
+        case UnitVal _ -> "void";
+        // ...
+        default -> v.toString();
+    };
+}
+```
+
+Wenn Sie eng dem Code im Skript gefolgt sind, wirft Ihre Pipeline bei Problemen sofort eine Exception. Damit die REPL dabei nicht beendet wird, sollten Sie um den Aufruf der Pipeline ein `try`/`catch` legen und bei Fehlern diese ausgeben und dann einfach weiter in der Schleife auf die nächste Eingabe warten.
+
+Sorgen Sie dafür, dass Ihr Sidetable-Objekt zu Beginn einmal mit dem Prelude initialisiert wird. Danach landen alle ohne Fehler verarbeiteten Eingaben in den passenden Scopes und Environments. Überlegen Sie, was nach einem Fehler mit bereits vorgenommenen Änderungen am globalen Zustand geschieht/geschehen soll. Letztlich "sitzen" Sie am Prompt immer im globalen Scope, das sollte für Mini-C++ gut passen (nur im globalen Scope werden in Mini-C++/C-Fun Funktionen definiert).
+
+Eine interessante Stelle ist: Wie erkennen Sie, dass eine Eingabe vollständig ist? Insbesondere bei mehrzeiligen Eingaben (Kontrollfluss, Funktionsdefinitionen) kommt `IO.readln()` nach jedem `Enter` zurück mit der eingelesenen Zeile. Wenn die Eingabe noch nicht fertig ist, sollten Sie einen Hilfsprompt ausgeben (damit der User erkennt, dass es weitergeht) und die nächsten Eingaben mit dazu nehmen. Zum Sammeln der Zeilen können Sie einen `StringBuilder` gut nutzen. Erst, wenn die Eingabe abgeschlossen ist, wandeln Sie den Inhalt des `StringBuilder` in einen `String` um und übergeben ihn der Pipeline. In Lispy ist es relativ einfach, das Ende der Eingabe zu erkennen: Zu jeder öffnenden Klammer muss es auch eine schließende Klammer geben, d.h. im einfachsten Fall zählt man die Klammern im Eingabestring mit und interpretiert die Eingabe, wenn die Differenz zwischen öffnenden Klammern und schließenden Klammern verschwindet. Im Mini-C++ ist das etwas anspruchsvoller. Schauen Sie sich dazu Ihre konkrete Syntax einmal genauer an: An welchen Stellen können Sie erkennen, dass ein Statement vollständig sein muss? Woran erkennen Sie komplexere Gebilde, die als gesamtes Konstrukt verarbeitet werden müssen? Das bloße Zählen von `;` und Klammern wird in Mini-C++ nicht immer genügen; gleichzeitig wollen Sie noch nicht die Arbeit des Parsers übernehmen. Überlegen Sie sich eine geeignete Heuristik, damit Sie auch Funktionsdefinitionen "unfallfrei" einlesen können.
+
+Und definieren Sie sich eine spezielle Eingabe wie `:wq` o.ä., mit der sich Ihre REPL sauber verabschiedet.
+
+</details>
 
 ------------------------------------------------------------------------
 
@@ -10676,13 +10900,13 @@ Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
 **Exceptions:**
 
--   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
--   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
--   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
--   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
 -   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
--   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
+-   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
 -   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
+-   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
 -   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
+-   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
+-   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
+-   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> d79c2b9 2026-12-11 lfun: add builtin functions (#487)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 91b8826 2026-12-12 lfun: its repl time (sheet07)<br></sub></sup></p></blockquote>
