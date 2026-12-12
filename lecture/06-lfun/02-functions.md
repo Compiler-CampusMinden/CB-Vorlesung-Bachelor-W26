@@ -146,7 +146,7 @@ Wenn wir die tatsächliche Funktion über das `FunVal` kennen und die Liste der 
             yield switch (fn) {
                 case FunVal f -> apply(f, as);
                 case NativeFunVal nf -> nf.apply(as);
-                default -> throw new RuntimeException("expected function");
+                default -> throw new RuntimeException("function expected");
             };
         }
 
@@ -631,4 +631,4 @@ protected void checkFullArguments(List<Expr> args, List<Type> params) {
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> fdf9d88 2026-12-11 lfun: improve slides (userdefined functions)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> d79c2b9 2026-12-11 lfun: add builtin functions (#487)<br></sub></sup></p></blockquote>
