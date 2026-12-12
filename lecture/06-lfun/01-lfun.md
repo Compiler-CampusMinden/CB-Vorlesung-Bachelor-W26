@@ -390,7 +390,7 @@ Merkregel für Lispy: **Beim Betreten eines Scopes werden die Funktionsdefinitio
 >
 > Trotz Hoisting bleibt die mehrfache Definition von Funktionen im selben Scope nicht erlaubt.
 
-## L-Fun: Closures
+## L-Fun: Funktionswerte und Closures
 
 In Lispy können wir Funktionen auch in lokalen Scopes und insbesondere auch innerhalb anderer Funktionen definieren. Wir können diese "internen" Funktionen auch zurückgeben und später aufrufen:
 
@@ -721,4 +721,4 @@ Die Erweiterung des AST-Builders ist diesmal einfach und bleibt als Fingerübung
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> c858b7a 2026-12-12 lfun: add remarks on functions as first-class citizens (intro)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> dff7242 2026-12-12 lfun: fix slide title (intro)<br></sub></sup></p></blockquote>
