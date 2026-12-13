@@ -10741,11 +10741,12 @@ Wir erweitern C-If aus dem letzten Übungsblatt zu **C-Fun**. Ausgangspunkt ist 
 > -   **Aufrufe** erfolgen ausschließlich über einen **Funktionsnamen**.
 > -   C-Fun unterstützt **weder Defaultargumente noch Closures oder Lambdas**.
 > -   C-Fun kennt **keine Funktionswerte** - Aufrufe können nicht über eine Variable mit Funktionswert und nicht über einen beliebigen Callee-Ausdruck erfolgen.
-> -   **Funktionsdefinitionen** werden auf **oberster Ebene gehoistet**. Deshalb sind gegenseitige Aufrufe ohne Vorwärtsdeklaration in C-Fun zulässig.
+> -   **Funktionsdefinitionen** werden auf **oberster Ebene *gehoistet***. Deshalb sind gegenseitige Aufrufe ohne Vorwärtsdeklaration in C-Fun zulässig.
 > -   `return` mit Ausdruck ist in Funktionen mit Rückgabewert zulässig. Eine `void`-Funktion endet am Ende ihres Körpers.
 > -   `print_int : int -> void` steht als native Funktion zur Ausgabe von Integern auf der Konsole zur Verfügung.
 >
-> **Abgrenzung zu echtem C++**:
+> <details>
+> <summary><strong>Abgrenzung zu echtem C++</strong></summary>
 >
 > C++ unterstützt Defaultargumente. Beim Aufruf können nur Argumente **am Ende der Argumentliste** weggelassen werden, sofern für diese Defaults verfügbar sind. C-Fun/Mini-C++ verzichtet zur Vereinfachung darauf.
 >
@@ -10777,7 +10778,7 @@ Wir erweitern C-If aus dem letzten Übungsblatt zu **C-Fun**. Ausgangspunkt ist 
 >
 > Damit unsere Mini-C++-Toolchain nicht zu komplex wird, werden wir **abweichend** vom echten C++ **Hoisting für Funktionen im globalen Scope** benutzen. Damit entfällt in Mini-C++ der Bedarf für Vorwärtsdeklarationen - gleichzeitig ist nicht mehr jedes Programm in Mini-C++ kompatibel mit dem echten C++.
 >
-> Unser Mini-C++ bekommt eine native Funktion `print_int : int -> void` analog zum Beispiel im Skript.
+> </details>
 
 ##### Schritt 1: C-Fun ausprobieren
 
@@ -10927,13 +10928,13 @@ Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
 **Exceptions:**
 
--   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
--   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
--   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
 -   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
+-   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
 -   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
--   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
+-   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
 -   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
 -   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
+-   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
+-   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> c1ea050 2026-12-13 improve title<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> df042bb 2026-12-13 homework: wrap differences to real c++ in details block<br></sub></sup></p></blockquote>
