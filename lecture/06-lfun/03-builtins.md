@@ -13,6 +13,15 @@
 >
 > </details>
 
+> [!TIP]
+>
+> <details open>
+> <summary><strong>🎦 Videos</strong></summary>
+>
+> Vorlesung \[[YT](https://youtu.be/oExiTkfcnKo)\], \[\[HSBI\](https://medienportal.hsbi.de/video/cb-l-fun-eingebaute-funktionen-builtins/a774236d2ce774d680037c634f15d8d9\]
+>
+> </details>
+
 ## Im Interpreter eingebaute Funktionen
 
 Wir haben bereits eine im Interpreter eingebaute Funktion gesehen:
@@ -251,7 +260,7 @@ Da die Implementierung in der Hostsprache erfolgt (Lambda-Ausdruck, Methodenrefe
 >
 > So muss der Interpreter nicht als Argument an jede native Funktion weitergereicht werden. Dafür unterscheidet der Interpreter beim Aufruf explizit die beiden Funktionsarten.
 
-## Zwei Zeitpunkte, zwei Repräsentationen
+## Ein BuiltinFunDef - zwei Zeitpunkte, zwei Repräsentationen
 
 -   Statische Analyse: künstlicher AST-Knoten `print : int -> void`
 -   Laufzeit: ein nativer Funktionswert, der einen Integer ausgibt
@@ -438,4 +447,4 @@ public class SemaInfo {
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 76cbfaa 2026-12-12 lfun: replace some more var with actual type<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> fb87dfe 2026-12-13 lfun: improve title (builtin fun)<br></sub></sup></p></blockquote>

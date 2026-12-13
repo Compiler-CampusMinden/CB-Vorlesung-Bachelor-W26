@@ -7876,6 +7876,15 @@ public enum BuiltinType implements Type {
 >
 > </details>
 
+> [!TIP]
+>
+> <details open>
+> <summary><strong>🎦 Videos</strong></summary>
+>
+> Vorlesung \[[YT](https://youtu.be/8rKPTqos7ME)\], \[[HSBI](https://medienportal.hsbi.de/video/cb-l-fun-berblick-syntax-und-ast/5d9ebc34e9efecd9979b716795a9d908)\]
+>
+> </details>
+
 ##### L-Fun: Funktionsdefinition, Rückgabe und Aufruf
 
 Mit L-Fun erweitern wir unser Lispy um Funktionen.
@@ -8574,6 +8583,15 @@ Die Erweiterung des AST-Builders ist diesmal einfach und bleibt als Fingerübung
 >
 > </details>
 
+> [!TIP]
+>
+> <details open>
+> <summary><strong>🎦 Videos</strong></summary>
+>
+> Vorlesung \[[YT](https://youtu.be/NPKRsyRiwiE)\], \[[HSBI](https://medienportal.hsbi.de/video/cb-l-fun-benutzerdefinierte-funktionen/3f3dd6c214998394c502cb7ff32e82b0)\]
+>
+> </details>
+
 ##### Funktionen: Von der Eingabe zum AST
 
 ``` clojure
@@ -9213,6 +9231,15 @@ sollte `UNIT` liefern (der Default für `void`).
 >
 > </details>
 
+> [!TIP]
+>
+> <details open>
+> <summary><strong>🎦 Videos</strong></summary>
+>
+> Vorlesung \[[YT](https://youtu.be/oExiTkfcnKo)\], \[\[HSBI\](https://medienportal.hsbi.de/video/cb-l-fun-eingebaute-funktionen-builtins/a774236d2ce774d680037c634f15d8d9\]
+>
+> </details>
+
 ##### Im Interpreter eingebaute Funktionen
 
 Wir haben bereits eine im Interpreter eingebaute Funktion gesehen:
@@ -9451,7 +9478,7 @@ Da die Implementierung in der Hostsprache erfolgt (Lambda-Ausdruck, Methodenrefe
 >
 > So muss der Interpreter nicht als Argument an jede native Funktion weitergereicht werden. Dafür unterscheidet der Interpreter beim Aufruf explizit die beiden Funktionsarten.
 
-##### Zwei Zeitpunkte, zwei Repräsentationen
+##### Ein BuiltinFunDef - zwei Zeitpunkte, zwei Repräsentationen
 
 -   Statische Analyse: künstlicher AST-Knoten `print : int -> void`
 -   Laufzeit: ein nativer Funktionswert, der einen Integer ausgibt
@@ -10791,7 +10818,7 @@ In L-Fun sind Funktionen Werte. Im Skript wurde gezeigt, wie man Funktionen an V
 3.  Skizzieren Sie für diese Aufrufe den relevanten AST, die Typprüfung des Funktionsparameters und die Environment-Kette beim Ausführen.
 4.  Erläutern Sie, warum der Typechecker in unserer Lispy-Implementierung beim Aufruf über den Parameter keine Defaultparameter der übergebenen Funktion nutzen kann.
 
-#### A7.5: Vertiefung: Eine REPL für den Interpreter bauen (\*\*\*)
+#### A7.5: Vertiefung: All I Want for Christmas Is REPL (\*\*\*)
 
 Eine REPL (Read-Eval-Print-Loop) ist ein Interpreter, der einen Prompt ausgibt, eine Eingabe einliest, diese parst, prüft und interpretiert, anschließend das Ergebnis ausgibt und danach wieder einen Prompt ausgibt.
 
@@ -10901,12 +10928,12 @@ Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 **Exceptions:**
 
 -   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
--   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
+-   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
+-   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
+-   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
 -   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
 -   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
--   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
--   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
--   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
 -   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
+-   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> dff7242 2026-12-12 lfun: fix slide title (intro)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> c1ea050 2026-12-13 improve title<br></sub></sup></p></blockquote>

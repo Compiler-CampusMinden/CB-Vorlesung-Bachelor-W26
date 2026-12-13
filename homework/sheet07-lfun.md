@@ -135,7 +135,7 @@ In L-Fun sind Funktionen Werte. Im Skript wurde gezeigt, wie man Funktionen an V
 3.  Skizzieren Sie für diese Aufrufe den relevanten AST, die Typprüfung des Funktionsparameters und die Environment-Kette beim Ausführen.
 4.  Erläutern Sie, warum der Typechecker in unserer Lispy-Implementierung beim Aufruf über den Parameter keine Defaultparameter der übergebenen Funktion nutzen kann.
 
-## A7.5: Vertiefung: Eine REPL für den Interpreter bauen (\*\*\*)
+## A7.5: Vertiefung: All I Want for Christmas Is REPL (\*\*\*)
 
 Eine REPL (Read-Eval-Print-Loop) ist ein Interpreter, der einen Prompt ausgibt, eine Eingabe einliest, diese parst, prüft und interpretiert, anschließend das Ergebnis ausgibt und danach wieder einen Prompt ausgibt.
 
@@ -175,4 +175,4 @@ Und definieren Sie sich eine spezielle Eingabe wie `:wq` o.ä., mit der sich Ihr
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 91b8826 2026-12-12 lfun: its repl time (sheet07)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> c1ea050 2026-12-13 improve title<br></sub></sup></p></blockquote>

@@ -13,6 +13,15 @@
 >
 > </details>
 
+> [!TIP]
+>
+> <details open>
+> <summary><strong>🎦 Videos</strong></summary>
+>
+> Vorlesung \[[YT](https://youtu.be/8rKPTqos7ME)\], \[[HSBI](https://medienportal.hsbi.de/video/cb-l-fun-berblick-syntax-und-ast/5d9ebc34e9efecd9979b716795a9d908)\]
+>
+> </details>
+
 ## L-Fun: Funktionsdefinition, Rückgabe und Aufruf
 
 Mit L-Fun erweitern wir unser Lispy um Funktionen.
@@ -721,4 +730,4 @@ Die Erweiterung des AST-Builders ist diesmal einfach und bleibt als Fingerübung
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> dff7242 2026-12-12 lfun: fix slide title (intro)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 030dc6b 2026-12-13 lfun: add new screencast (intro)<br></sub></sup></p></blockquote>

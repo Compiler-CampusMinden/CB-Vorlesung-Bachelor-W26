@@ -17,6 +17,15 @@
 >
 > </details>
 
+> [!TIP]
+>
+> <details open>
+> <summary><strong>🎦 Videos</strong></summary>
+>
+> Vorlesung \[[YT](https://youtu.be/NPKRsyRiwiE)\], \[[HSBI](https://medienportal.hsbi.de/video/cb-l-fun-benutzerdefinierte-funktionen/3f3dd6c214998394c502cb7ff32e82b0)\]
+>
+> </details>
+
 ## Funktionen: Von der Eingabe zum AST
 
 ``` clojure
@@ -670,4 +679,4 @@ sollte `UNIT` liefern (der Default für `void`).
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 727ab1f 2026-12-12 lfun: add discussion on funtype default<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> d178a1b 2026-12-13 lfun: add new screencast (userdefined fun)<br></sub></sup></p></blockquote>
