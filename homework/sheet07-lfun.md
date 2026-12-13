@@ -127,7 +127,7 @@ Leiten Sie den Typechecker für C-Fun von `TypeCheckerCif` ab und ergänzen Sie 
 
 Leiten Sie den Interpreter für C-Fun von `InterpreterCif` ab und ergänzen Sie die neuen Regeln. Testen Sie Ihren Code.
 
-## A7.4: Vertiefung: Funktionen als Argumente (\*\*\*)
+## A7.4: Vertiefung: Have Yourself a Merry Little Closure (\*\*\*)
 
 In L-Fun sind Funktionen Werte. Im Skript wurde gezeigt, wie man Funktionen an Variablen bindet und aus einer Funktion zurückgibt. Untersuchen Sie nun, wie eine Funktion **als Argument** an eine andere Funktion übergeben wird.
 
@@ -176,4 +176,4 @@ Und definieren Sie sich eine spezielle Eingabe wie `:wq` o.ä., mit der sich Ihr
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> df042bb 2026-12-13 homework: wrap differences to real c++ in details block<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 2cdf1b3 2026-12-13 homework: make titles a wee bit more festive (b07)<br></sub></sup></p></blockquote>
