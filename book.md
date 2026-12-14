@@ -8672,7 +8672,7 @@ Wir haben für Funktionen die Deklaration und den Aufruf gesehen. Diese müssen 
 
 Für die Verarbeitung einer Funktionsdeklaration im Interpreter brauchen wir einen neuen Wert, der die Laufzeitrepräsentation einer Funktion ausdrückt: `FunVal`. Diesen Wert speichern wir unter dem Funktionsnamen im aktuellen Environment, und beim Aufruf müssen wir mit diesem Wert die Funktion ausführen können. Dazu brauchen wir die Liste der Parameter (inkl. ihres ggf. vorhandenen Ausdruck für den Defaultwert) sowie die Statements aus dem Funktionskörper. Außerdem brauchen wir das aktuelle Environment - in der Funktion (und auch den Defaultausdrücken der Parameter) kann es ja Bezüge auf die zum Definitionszeitpunkt sichtbaren Namen geben.
 
-In Vorgriff auf die *builtin* Funktionen legen wir ein gemeinsames Interface `Callable` an, welches ein `Value` ist.
+In Vorgriff auf die [*builtin* Funktionen](#id-d43ede5eb113949b2708f90d8eb0058561ddb19c) legen wir ein gemeinsames Interface `Callable` an, welches ein `Value` ist.
 
 Außerdem brauchen wir zur Laufzeit noch einen Wert für den neuen Typ `void`. Auf Sprachebene liefert etwas vom Typ `void` keinen nutzbaren Wert; intern repräsentiert `UnitVal.UNIT` das abgeschlossene Ausführen einer `void`-Funktion.
 
@@ -8765,8 +8765,8 @@ protected Value apply(FunVal fn, List<Value> args) {
                      ).toList();
 
     // bind args to params in current env (parameter scope)
-    List<String> names = fn.params().stream().map(VarDecl::name).toList();
-    for (int i = 0; i < names.size(); i++)  env.define(names.get(i), as.get(i));
+    for (int i = 0; i < as.size(); i++)
+        env.define(fn.params().get(i).name(), as.get(i));
 
     // evaluate body (second scope - function scope)
     exec(fn.body());
@@ -8861,34 +8861,37 @@ Im Nameresolver berechnen wir für Namen bei der Auflösung die Tiefe in der Sco
 }
 ```
 
-##### Nameresolver: Prüfen von Return nur in Funktionen
+##### Typechecker: Prüfen von Return nur in Funktionen
 
-Der Nameresolver stellt zusätzlich sicher, dass `return` nicht außerhalb von Funktionen auftritt.
+Der Typechecker stellt zusätzlich sicher, dass `return` nicht außerhalb von Funktionen auftritt.
 
-Der Resolver muss sich dazu merken, ob er gerade eine Funktion verarbeitet. Dies kann man mit einem kleinen Hilfsstack erreichen: Vor dem Verarbeiten des `FunDecl` pusht man dieses Statement auf den Stack und holt es anschließend wieder herunter:
+> [!TIP]
+>
+> Dies kann man prinzipiell auch bereits im Nameresolver tun (und im Video wird es auch noch so demonstriert), aber im Typechecker braucht man für die Prüfung des Typs von `ReturnStmt` den Rückgabetyp der aktuellen Funktion und muss damit ohnehin den Trick mit dem lokalen Funktionen-Stack aufbauen. Also bietet es sich an, die Prüfung "*Steht das `return` wirklich innerhalb einer Funktion?*" ebenfalls im Typechecker anzusiedeln. Damit bleibt der Nameresolver schlanker ...
+
+Der Typechecker muss sich dazu merken, ob er gerade eine Funktion verarbeitet. Dies kann man mit einem kleinen Hilfsstack erreichen: Vor dem Verarbeiten des `FunDecl` pusht man den Rückgabetyp der gerade betrachteten Funktion auf den Stack und holt es anschließend wieder herunter:
 
 ``` java
-    Deque<Stmt> funStack; // new field in NameResolverLfun
+    Deque<Type> funStack; // new field in TypeCheckerLfun
 ```
 
 ``` java
-    // in resolve(Stmt stmt), case FunDecl:
+    // in check(Stmt stmt), case FunDecl:
     // ...
-    funStack.push(stmt); // NEW: for ReturnStmt
-    resolve(body); // produces second scope for body
+    funStack.push(type); // NEW: for ReturnStmt
+    params.forEach(this::check);  check(body);
     funStack.pop(); // NEW: for ReturnStmt
-    // ...
 ```
 
 ``` java
-    // in resolve(Stmt stmt):
+    // in check(Stmt stmt):
     case ReturnStmt(Expr e) -> {
         if (funStack.isEmpty()) throw new RuntimeException("return outside function");
-        resolve(e);
+        checkTypes(funStack.peek(), check(e));
     }
 ```
 
-Der Typechecker wird den Typ der Expression im `ReturnStmt` prüfen und mit dem deklarierten Rückgabetyp der Funktion vergleichen.
+Damit prüft der Typechecker den Typ der Expression im `ReturnStmt` und vergleicht diesen mit dem deklarierten Rückgabetyp der Funktion, und außerdem prüft der Typchecker, ob das `ReturnStmt` nur innerhalb von Funktionen auftaucht.
 
 Weitere sinnvolle Prüfungen, etwa dass es auf jedem Pfad durch die Funktion ein `return` gibt oder dass pro Pfad nicht mehrere `return` auftreten, lassen wir in Lispy weg. Die dafür notwendige Kontrollflussanalyse würde den Rahmen unseres Moduls deutlich sprengen.
 
@@ -8904,7 +8907,6 @@ Für den `NameResolverLfun` könnte das so aussehen:
 
 ``` java
 @Override public SemaInfo resolve(List<Stmt> stmts, SemaInfo semaInfo) {
-    funStack = new ArrayDeque<>();
     hoistFunctions(stmts, semaInfo.globalScope); // pseudo forward declarations
     return super.resolve(stmts, semaInfo);
 }
@@ -8982,9 +8984,34 @@ public class InterpreterLfun extends InterpreterLif {
 
 ##### Typechecker: Details zum Funktionsaufruf, Defaultparameter
 
-Im Typechecker müssen wir `check(Stmt)` um neue Fälle für `FunDecl` und `ReturnStmt` ergänzen. Für das `ReturnStmt` können wir ähnlich wie im Nameresolver den Trick mit dem Stack für `FunDecl` einsetzen, um an den Rückgabetyp der aktuellen Funktion zu kommen und diesen mit dem Typ des Ausdrucks im `ReturnStmt` vergleichen zu können.
+Im Typechecker müssen wir `check(Stmt)` um neue Fälle für `FunDecl` und `ReturnStmt` ergänzen. Die konkrete Umsetzung ist nicht weiter schwierig und verbleibt als Übung für die geneigte Leserin.
 
-Interessanter ist die Prüfung einer `CallExpr`:
+Dann können wir uns um die Funktionsaufrufe `CallExpr` kümmern. Dort müssen wir zwei Fälle unterscheiden: Aufruf direkt mit dem Funktionsnamen: `(foo 42)`, und Aufruf über eine Expression, die zu einer Funktion evaluiert: `((makeAdder 5) 3)`. Bei der ersten Variante ist der Callee eine `VarExpr`, zu der während der Namensauflösung im Sidetable als Deklarationsknoten die passende `FunDecl` im AST gespeichert wurde. In der zweiten Variante haben wir eine (beliebige) `Expr`, deren Typ sich zu unserem neuen `FunType` auflösen muss.
+
+Wir erweitern zunächst die Prüfung einer `VarExpr` und liefern für Funktionsaufrufe über den Funktionsnamen `(foo 42)` den zur `FunDecl` passenden `FunType` zurück:
+
+``` java
+    case VarExpr e -> {
+        Stmt decl = sema.decls.get(e).decl();
+        yield switch (decl) {
+            case FunDecl f -> funType(f); // (foo ...)
+            default -> super.check(e);  // normal variables
+        };
+    }
+```
+
+Wir hatten im `TypeCheckerLif` die `VarExpr` geprüft - dort musste im Sidetable zu dem `VarExpr`-Knoten eine `VarDecl` gespeichert sein, aus der wir den Typ der Variablen ablesen konnten.
+
+Der Callee von Funktionsaufrufen kann eine `VarExpr` sein: `(foo ...)` - hier wäre `foo` eine `VarExpr("foo")`. Wenn wir diesen Knoten im Sidetable auflösen und die zugehörige `FunDecl` bekommen, können wir diese in als `FunType` neu verpackt zurückliefern. Anderenfalls delegieren wir wie üblich weiter an die Superklasse.
+
+``` java
+protected FunType funType(FunDecl f) {
+    List<Type> params = f.params().stream().map(VarDecl::type).toList();
+    return new FunType(params, f.type());
+}
+```
+
+Dann können wir die Prüfung einer `CallExpr` formulieren:
 
 ``` java
     case CallExpr(Expr callee, List<Expr> args) -> {
@@ -9001,32 +9028,13 @@ Interessanter ist die Prüfung einer `CallExpr`:
 
 Wir lösen als erstes den Callee auf. Da wir in einem Funktionsaufruf sind, muss das einen Funktionstyp (`FunType`) liefern. Anderenfalls würden wir versuchen, beispielsweise eine Integer-Variable wie eine Funktion aufzurufen.
 
-Wenn der Callee eine `VarExpr` ist und wir im Sidetable vom Nameresolver her dazu eine `FunDecl` gespeichert haben, dann rufen wir die Funktion direkt auf: `(foo 3 4)`, d.h. hier können wir bei Bedarf Defaultparameter nutzen.
+Wenn der Callee eine `VarExpr` ist, haben wir im Sidetable vom Nameresolver her dazu eine `FunDecl` gespeichert. In diesem Fall rufen wir die Funktion direkt über den Namen auf: `(foo 3 4)`. Da wir hier Zugriff auf den `FunDecl`-Knoten mit den Parameterdefinitionen haben, können wir hier bei Bedarf die Defaultparameter nutzen. Die übergebenen Argumente müssen vom Typ her zu den Parametern passen - wir prüfen dies von links her in der Parameterliste.
 
-Anderenfalls rufen wir vermutlich gerade eine Closure auf (von der kennen wir nur die `FunType`). Hier kennen wir nur den `FunType` und nicht die `FunDecl` (die war irgendwo in einem lokalen Kind-Scope, den wir hier nicht sehen). In diesem Fall fehlen uns die Informationen zu Defaultparametern, weshalb die Argumentliste exakt so lang sein muss wie die Parameterliste. Zusätzlich müssen die Typen paarweise kompatibel sein.
-
-``` java
-    case VarExpr e -> {
-        Stmt decl = sema.decls.get(e).decl();
-        yield switch (decl) {
-            case FunDecl f -> funType(f);
-            default -> super.check(e);  // normal variables
-        };
-    }
-```
-
-Wir hatten im `TypeCheckerLif` die `VarExpr` geprüft - dort musste im Sidetable zu dem `VarExpr`-Knoten eine `VarDecl` gespeichert sein, aus der wir den Typ der Variablen ablesen konnten.
-
-Der Callee von Funktionsaufrufen kann eine `VarExpr` sein: `(foo ...)` - hier wäre `foo` eine `VarExpr("foo")`. Wenn wir diesen Knoten im Sidetable auflösen und die zugehörige `FunDecl` bekommen, können wir diese in als `FunType` neu verpackt zurückliefern. Anderenfalls delegieren wir wie üblich weiter an die Superklasse.
+Anderenfalls rufen wir vermutlich gerade eine Closure auf. Hier kennen wir nur den `FunType` und nicht die `FunDecl` (die war irgendwo in einem lokalen Kind-Scope, den wir hier nicht sehen). In diesem Fall fehlen uns die Informationen zu Defaultparametern, weshalb die Argumentliste exakt so lang sein muss wie die Parameterliste. Zusätzlich müssen die Typen komplett paarweise kompatibel sein (kein Auffüllen fehlender Argumente mit Defaultwerten).
 
 Jetzt brauchen wir nur noch einige kleine Hilfsmethoden, um das Prüfen der Argumente vs. Parameter zu erledigen:
 
 ``` java
-protected FunType funType(FunDecl f) {
-    List<Type> params = f.params().stream().map(VarDecl::type).toList();
-    return new FunType(params, f.type());
-}
-
 protected void checkArgsWithDefaults(List<Expr> args, List<VarDecl> params) {
     // #args > #params is an error
     if (args.size() > params.size()) throw new RuntimeException("arguments in funcall exceed params in fundecl");
@@ -9036,11 +9044,8 @@ protected void checkArgsWithDefaults(List<Expr> args, List<VarDecl> params) {
     if (missingInit) throw new RuntimeException("found at least one remaining param w/o init expression");
 
     // check matching types: args vs. params (from left side of params)
-    List<Type> argTypes = args.stream().map(this::check).toList();
     List<Type> paramTypes = params.stream().limit(args.size()).map(VarDecl::type).toList();
-    for (int i = 0; i < argTypes.size(); i++)
-        checkTypes(argTypes.get(i), paramTypes.get(i));
-
+    checkFullArguments(args, paramTypes);
 }
 
 protected void checkFullArguments(List<Expr> args, List<Type> params) {
@@ -9048,10 +9053,11 @@ protected void checkFullArguments(List<Expr> args, List<Type> params) {
     if (args.size() != params.size()) throw new RuntimeException("call to closure: need as many args as params");
 
     // check matching types: args vs. params
-    List<Type> argTypes = args.stream().map(this::check).toList();
-    List<Type> paramTypes = params.stream().map(this::check).toList();
-    for (int i = 0; i < argTypes.size(); i++)
-        checkTypes(argTypes.get(i), paramTypes.get(i));
+    for (int i = 0; i < args.size(); i++) {
+        Type param = check(params.get(i)); // param: check for class types
+        Type arg = check(args.get(i)); // arg: type of expr
+        checkTypes(param, arg); // compare types: expected=param, actual=arg
+    }
 }
 ```
 
@@ -9063,7 +9069,7 @@ protected void checkFullArguments(List<Expr> args, List<Type> params) {
 >
 > In `checkFullArguments()` prüfen wir zunächst, ob die Längen der Parameterliste und der Argumentliste gleich sind. Falls ja, prüfen wir die Typen von Parametern und Argumenten paarweise. Diese Funktion wird beim Prüfen von Closures genutzt, weil hier an der Aufrufstelle nur das `FunType` bekannt ist und Informationen über mögliche Defaultparameter fehlen.
 >
-> In `checkArgsWithDefaults()` haben wir den Fall, dass wir bei Bedarf Defaultwerte nutzen können. Wir schließen zunächst aus, dass wir mehr Argumente als Funktionsparameter haben. Weniger Argumente als Funktionsparameter sind ok, so lange wir für die restlichen Parameter Defaults haben. Wir skippen entsprechend so viele Parameter, wie wir Argumente bekommen haben, und prüfen für die restlichen Parameter, ob der Initialisierungsausdruck gesetzt ist. Wenn das erfüllt ist, müssen wir nun nur noch die vorhanden Argumente mit den dazugehörigen Parametern paarweise prüfen (deshalb das `limit()` auf die Anzahl der Argumente).
+> In `checkArgsWithDefaults()` haben wir den Fall, dass wir bei Bedarf Defaultwerte nutzen können. Wir schließen zunächst aus, dass wir mehr Argumente als Funktionsparameter haben. Weniger Argumente als Funktionsparameter sind ok, solange wir für die restlichen Parameter Defaults haben. Wir skippen entsprechend so viele Parameter, wie wir Argumente bekommen haben, und prüfen für die restlichen Parameter, ob der Initialisierungsausdruck gesetzt ist. Wenn das erfüllt ist, müssen wir nun nur noch die vorhanden Argumente mit den dazugehörigen Parametern paarweise prüfen (deshalb das `limit()` auf die Anzahl der Argumente).
 
 ##### Defaultwerte im Interpreter für Funktionen
 
@@ -10928,13 +10934,13 @@ Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
 **Exceptions:**
 
--   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
--   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
--   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
 -   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
 -   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
 -   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
+-   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
+-   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
+-   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
 -   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
 -   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 2cdf1b3 2026-12-13 homework: make titles a wee bit more festive (b07)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 313ed57 2026-12-14 lfun: improve wording on typechecking callexpr<br></sub></sup></p></blockquote>
