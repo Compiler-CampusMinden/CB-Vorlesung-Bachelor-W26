@@ -44,7 +44,7 @@ Wir können hier (mit steigender Abstraktionsstufe) unterscheiden:
 
 ## Compiler: Big Picture
 
-<p align="center"><img src="https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png?raw=true" width="80%" /></p>
+<p align="center"><img src="https://raw.githubusercontent.com/munificent/craftinginterpreters/refs/heads/main/site/image/a-map-of-the-territory/mountain.png" width="80%" /></p>
 
 Quelle: [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
 
@@ -344,4 +344,4 @@ Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
 -   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> c1c1b51 2026-10-05 intro overview: rework screencasts<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 8e2195a 2026-12-28 intro: fix image url<br></sub></sup></p></blockquote>
