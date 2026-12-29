@@ -532,13 +532,13 @@ Type  = IntType
 ---
 Expr  = BoolLiteral(Bool) | LessThanExpr(Expr, Expr) | GreaterThanExpr(Expr, Expr)
       | EqualsExpr(Expr, Expr) | NotEqualsExpr(Expr, Expr)
-Stmt  = IfStmt(Expr, BlockStmt([Stmt]), BlockStmt([Stmt]))
-      | TimesStmt(Expr, String, BlockStmt([Stmt]))
+Stmt  = IfStmt(Expr, BlockStmt, BlockStmt)
+      | TimesStmt(Expr, String, BlockStmt)
 Type  = BoolType
 ---
 
 Expr  = CallExpr(Expr, [Expr])
-Stmt  = ReturnStmt(Expr) | FunDecl(String, Type, [VarDecl], BlockStmt([Stmt]))
+Stmt  = ReturnStmt(Expr) | FunDecl(String, Type, [VarDecl], BlockStmt)
 Type  = VoidType | FunType([Type], Type)
 
 Lfun  = [Stmt]
@@ -550,7 +550,7 @@ Die `FunDecl` bildet die Regel aus der konkreten Syntax ab.
 
 Die Parameter haben jeweils einen Namen und einen Typ und optional einen Defaultwert. Das erinnert von der Form her nicht zufällig an die Definition von Variablen in der `def`-Form bzw. an das Binden lokaler Variablen in der `let`-Form. Wir werden noch sehen, dass Funktionsparameter in einem neuen lokalen Scope gebunden werden. Deshalb behandeln wir die Parameter wie (lokale) Variablen und nutzen `VarDecl` für die Modellierung der Parameter.
 
-Der Körper der Funktion bildet einen neuen lokalen Scope, in dem die Statements der Funktion ausgeführt werden sollen. In Sprachen wie Java oder C++ sieht man das schön: In Java und C++ bilden die geschweiften Klammern eines Funktionskörpers einen Block. Damit wir das uniform behandeln und uns Sonderfälle ersparen können, nutzen wir hier das bereits bekannte `BlockStmt([Stmt])` mit einer Liste von Statements.
+Der Körper der Funktion bildet einen neuen lokalen Scope, in dem die Statements der Funktion ausgeführt werden sollen. In Sprachen wie Java oder C++ sieht man das schön: In Java und C++ bilden die geschweiften Klammern eines Funktionskörpers einen Block. Damit wir das uniform behandeln und uns Sonderfälle ersparen können, nutzen wir hier das bereits bekannte `BlockStmt` mit einer Liste von Statements.
 
 ### Funktionsaufrufe
 
@@ -730,4 +730,4 @@ Die Erweiterung des AST-Builders ist diesmal einfach und bleibt als Fingerübung
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 030dc6b 2026-12-13 lfun: add new screencast (intro)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> bce54c8 2026-12-29 lecture: fix blockstmt<br></sub></sup></p></blockquote>

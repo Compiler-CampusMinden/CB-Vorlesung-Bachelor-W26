@@ -7037,8 +7037,8 @@ Type = IntType
 
 Expr = BoolLiteral(Bool) | LessThanExpr(Expr, Expr) | GreaterThanExpr(Expr, Expr)
      | EqualsExpr(Expr, Expr) | NotEqualsExpr(Expr, Expr)
-Stmt = IfStmt(Expr, BlockStmt([Stmt]), BlockStmt([Stmt]))
-     | TimesStmt(Expr, String, BlockStmt([Stmt]))
+Stmt = IfStmt(Expr, BlockStmt, BlockStmt)
+     | TimesStmt(Expr, String, BlockStmt)
 Type = BoolType
 
 Lif  = [Stmt]
@@ -8395,13 +8395,13 @@ Type  = IntType
 ---
 Expr  = BoolLiteral(Bool) | LessThanExpr(Expr, Expr) | GreaterThanExpr(Expr, Expr)
       | EqualsExpr(Expr, Expr) | NotEqualsExpr(Expr, Expr)
-Stmt  = IfStmt(Expr, BlockStmt([Stmt]), BlockStmt([Stmt]))
-      | TimesStmt(Expr, String, BlockStmt([Stmt]))
+Stmt  = IfStmt(Expr, BlockStmt, BlockStmt)
+      | TimesStmt(Expr, String, BlockStmt)
 Type  = BoolType
 ---
 
 Expr  = CallExpr(Expr, [Expr])
-Stmt  = ReturnStmt(Expr) | FunDecl(String, Type, [VarDecl], BlockStmt([Stmt]))
+Stmt  = ReturnStmt(Expr) | FunDecl(String, Type, [VarDecl], BlockStmt)
 Type  = VoidType | FunType([Type], Type)
 
 Lfun  = [Stmt]
@@ -8413,7 +8413,7 @@ Die `FunDecl` bildet die Regel aus der konkreten Syntax ab.
 
 Die Parameter haben jeweils einen Namen und einen Typ und optional einen Defaultwert. Das erinnert von der Form her nicht zufällig an die Definition von Variablen in der `def`-Form bzw. an das Binden lokaler Variablen in der `let`-Form. Wir werden noch sehen, dass Funktionsparameter in einem neuen lokalen Scope gebunden werden. Deshalb behandeln wir die Parameter wie (lokale) Variablen und nutzen `VarDecl` für die Modellierung der Parameter.
 
-Der Körper der Funktion bildet einen neuen lokalen Scope, in dem die Statements der Funktion ausgeführt werden sollen. In Sprachen wie Java oder C++ sieht man das schön: In Java und C++ bilden die geschweiften Klammern eines Funktionskörpers einen Block. Damit wir das uniform behandeln und uns Sonderfälle ersparen können, nutzen wir hier das bereits bekannte `BlockStmt([Stmt])` mit einer Liste von Statements.
+Der Körper der Funktion bildet einen neuen lokalen Scope, in dem die Statements der Funktion ausgeführt werden sollen. In Sprachen wie Java oder C++ sieht man das schön: In Java und C++ bilden die geschweiften Klammern eines Funktionskörpers einen Block. Damit wir das uniform behandeln und uns Sonderfälle ersparen können, nutzen wir hier das bereits bekannte `BlockStmt` mit einer Liste von Statements.
 
 ###### Funktionsaufrufe
 
@@ -10934,13 +10934,13 @@ Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
 **Exceptions:**
 
--   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
--   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
--   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
 -   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
--   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
--   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
 -   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
 -   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
+-   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
+-   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
+-   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
+-   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
+-   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 8e2195a 2026-12-28 intro: fix image url<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> bce54c8 2026-12-29 lecture: fix blockstmt<br></sub></sup></p></blockquote>
