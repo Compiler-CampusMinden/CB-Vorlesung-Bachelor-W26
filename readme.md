@@ -68,7 +68,7 @@ Durchführung der Vorlesung als *Flipped Classroom* (Carsten) bzw. als *regulär
 |  | 14.12. | L-Fun: [Intro L-Fun](lecture/06-lfun/01-lfun.md) \| [Userdefined Funktionen](lecture/06-lfun/02-functions.md) \| [Builtin-Funktionen](lecture/06-lfun/03-builtins.md) | [B06: C-If](homework/sheet06-lif.md), [B07: C-Fun](homework/sheet07-lfun.md) |  |
 |  | *21.12.* | **Weihnachtspause** | \- |  |
 |  | *28.12.* | **Weihnachtspause** | \- |  |
-| Januar | 04.01. | [L-Class](lecture/07-lclass/readme.md) | **Station 3** |  |
+| Januar | 04.01. | L-Class: [Intro L-Class](lecture/07-lclass/01-class.md) \| [Semantische Analyse](lecture/07-lclass/02-semantics.md) \| [Runtime](lecture/07-lclass/03-runtime.md) | **Station 3** |  |
 |  | 11.01. | [L-Inherit](lecture/08-linherit/readme.md) | C-Class, C-Inherit |  |
 |  | 18.01. | [L-Self](lecture/09-lself/readme.md) | C-Self, Snake |  |
 |  | 25.01. | Rückblick | **Projektvorstellung** (Video) |  |
@@ -159,4 +159,4 @@ Wir freuen uns, auch in diesem Semester wieder drei gemeinsame Sitzungen für be
 
 Unless otherwise noted, [this work](https://github.com/Compiler-CampusMinden/CB-Vorlesung-Bachelor) by [BC George](https://github.com/bcg7), [Carsten Gips](https://github.com/cagix) and [contributors](https://github.com/Compiler-CampusMinden/CB-Vorlesung-Bachelor/graphs/contributors) is licensed under [CC BY-SA 4.0](https://github.com/Compiler-CampusMinden/CB-Vorlesung-Bachelor/blob/master/LICENSE.md). See the [credits](https://github.com/Compiler-CampusMinden/CB-Vorlesung-Bachelor/blob/master/CREDITS.md) for a detailed list of contributing projects.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 059989a 2026-12-12 lfun: add sheet 07 (#488)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> dda368b 2026-12-31 lecture: add l-class (runtime) (#495)<br></sub></sup></p></blockquote>

@@ -72,7 +72,7 @@ Durchführung der Vorlesung als *Flipped Classroom* (Carsten) bzw. als *regulär
 |  | 14.12. | L-Fun: [Intro L-Fun](#id-2efe2ca50af3059d94304cd3b016e24e7872253a) \| [Userdefined Funktionen](#id-f35bd010b261e482dccf005b4e13b6ada89e6460) \| [Builtin-Funktionen](#id-d43ede5eb113949b2708f90d8eb0058561ddb19c) | [B06: C-If](#id-a5500f88117058f00686dab12ad71c93a04aec4a), [B07: C-Fun](#id-b865d67651b916d9b6ac96b25d4af778e48bef50) |  |
 |  | *21.12.* | **Weihnachtspause** | \- |  |
 |  | *28.12.* | **Weihnachtspause** | \- |  |
-| Januar | 04.01. | [L-Class](#id-883bc38559a6155ddb7626d1df4fa119f5b21780) | **Station 3** |  |
+| Januar | 04.01. | L-Class: [Intro L-Class](#id-9af2bf218266c671f8fa2a9dc963204fb10ddc42) \| [Semantische Analyse](#id-bf0a1c0d3dcb0ca49b13664e2ead35681c78ceb3) \| [Runtime](#id-e3a17e6c4a52e14da1b31f4e72cf2f08b8fdb65d) | **Station 3** |  |
 |  | 11.01. | [L-Inherit](#id-19c98c0c74958c63b88445f7d53a44f314a603cd) | C-Class, C-Inherit |  |
 |  | 18.01. | [L-Self](#id-6d845692d09d49d96e2c03493d4e812a0d48d712) | C-Self, Snake |  |
 |  | 25.01. | Rückblick | **Projektvorstellung** (Video) |  |
@@ -9650,6 +9650,1656 @@ public class SemaInfo {
 -   Klassen als Environment für Methoden, Instanzen als Environment für Felder, Auflöse-Strategien
 -   ResolverLClass, TypeCheckerLClass, InterpreterLClass
 
+<a id="id-9af2bf218266c671f8fa2a9dc963204fb10ddc42"></a>
+
+#### L-Class: Überblick, Syntax und AST
+
+> [!IMPORTANT]
+>
+> <details open>
+> <summary><strong>🎯 TL;DR</strong></summary>
+>
+> L-Class erweitert Lispy um Klassen mit Feldern und Methoden. Eine Klasse wird mit `defc` definiert; ihre Felder sind `VarDecl` ohne Initialisierungsausdruck und ihre Methoden verwenden die bereits bekannte Form `defn`. Alle Member sind öffentlich zugänglich, und innerhalb einer Klasse müssen ihre Namen eindeutig sein.
+>
+> Eine Variablendefinition wie `(def p : Point)` erzeugt eine neue Instanz der Klasse. Dabei erhält jedes Feld den für seinen Typ festgelegten Defaultwert. Mit `(object Point (x 10))` lässt sich ebenfalls eine Instanz erzeugen; angegebene Felder erhalten die Werte ihrer Initialisierungsausdrücke, fehlende Felder ihre Defaultwerte.
+>
+> Der Ausdruck `(. p x)` liest ein Feld. Der Ausdruck `(. p m)` liefert dagegen einen an `p` gebundenen Methodenwert, den `((. p m))` aufruft. Innerhalb einer Methode erfolgt der Zugriff auf Member ausdrücklich über `this`, etwa mit `(. this x)`; ein bloßes `x` wird wie bisher als lexikalischer Name behandelt.
+>
+> Die konkrete Syntax erhält Regeln für Klassendefinitionen, Memberzugriffe, Objekterzeugung und Klassentypen. Im AST werden dafür insbesondere `ClassDecl`, `ClassType`, `ObjectExpr`, `ThisExpr` und `MemberAccessExpr` ergänzt. Ein Methodenaufruf benötigt keinen eigenen AST-Knoten: Er kombiniert einen `MemberAccessExpr` mit dem bereits vorhandenen `CallExpr`.
+>
+> </details>
+
+##### L-Class: Definition von Klassen
+
+Mit L-Class erweitern wir unser Lispy um Klassen.
+
+Klassen gruppieren Daten ("Felder" oder "Attribute" genannt) und Funktionen auf diesen Daten ("Methoden" genannt). Felder und Methoden fasst man oft unter dem Namen "Member" zusammen.
+
+> [!TIP]
+>
+> ###### Designentscheidung: Alles "public"
+>
+> In der Regel kommen noch Sichtbarkeiten hinzu, d.h. Member können beispielsweise "private" (von außerhalb nicht zugreifbar) sein oder "public" (entsprechend gekennzeichnete Member sind von außen zugreifbar).
+>
+> Bei uns in Lispy (und in Mini-C++) wird **alles "public"** sein, weshalb wir in Lispy auf eine entsprechende Auszeichnung verzichten. In Mini-C++ nutzen wir an einigen Stellen das Keyword `public`, um kompatibel mit dem echten C++ zu bleiben. In beiden Sprachen wird damit in der Toolchain einiges deutlich einfacher.
+
+Mit dem Keyword `defc` können wir Klassen definieren:
+
+``` clojure
+(defc Point
+    (def x : int)
+    (defn m () : int (return 11)))
+```
+
+Über die Form `defc` definieren wir Klassen. Eine Klasse hat einen Namen und kann mehrere Felder und Methoden kapseln (muss aber nicht). Felder werden syntaktisch in Lispy über eine `VarDecl` **ohne Initialisierungsausdruck** modelliert. Für Methoden verwenden wir in Lispy die bereits vorhandenen Funktionsdefinitionen `FunDecl` noch einmal. Spezielle Sichtbarkeitsbezeichner gibt es in Lispy nicht, alles ist von außen sichtbar und aufrufbar.
+
+Feldnamen müssen eindeutig sein. Methoden können in Lispy nicht überladen werden, d.h. die Funktionsnamen müssen ebenfalls eindeutig sein. Es wird zwischen Feldern und Methoden unterschieden, dennoch darf derselbe Name nicht sowohl für ein Feld als auch für eine Methode verwendet werden.
+
+Im Beispiel ist `Point` eine Klasse mit einem Feld `x` (Integer) und einer Methode `m()`, die keine Parameter hat und einen Integerwert zurückliefert.
+
+> [!IMPORTANT]
+>
+> ###### Designentscheidung: Eindeutige Membernamen
+>
+> In Lispy müssen Member eindeutig am Namen erkannt werden können. Es darf also keine doppelten Namen geben, d.h. insbesondere kein Überladen von Methoden, und es kann kein Feld mit dem gleichen Namen wie eine Methode (und umgekehrt) geben.
+>
+> Das erleichtert das Handling später deutlich ...
+>
+> ###### Designentscheidung: Keine Initialisierung für Felder
+>
+> In Lispy (und in Mini-C++) verzichten wir auf Initialisierungsausdrücke für Felder.
+>
+> Dadurch ist die Initialisierung etwas umständlicher, wenn man andere Werte als die Defaultwerte nutzen möchte: In Lispy muss man die `(object ...)`-Form (s.u.) bei der Objekterzeugung nutzen. In Mini-C++ existiert Zuweisung und man kann die Felder nach der Objekterzeugung einzeln nach Wunsch zuweisen.
+>
+> Aber es erspart auch einiges Kopfzerbrechen, in welchem Scope ein Initialisierungsausdruck nun ausgewertet werden muss. Vor allem später in L-Inherit, wo wir auch Felder der Basisklasse über Vererbung berücksichtigen müssen.
+>
+> ###### Designentscheidung: Felder nicht vom selben Klassentyp
+>
+> In Lispy (und in Mini-C++) dürfen Felder nicht den Typ der Klasse haben, in der sie definiert werden.
+>
+> Wir haben nur den (impliziten) Defaultkonstruktor, der für jeden Typ den Defaultwert berechnet. Wenn das für ein Feld mit dem Klassentyp passieren würde, würden wir in eine Endlosschleife geraten:
+>
+> ``` clojure
+> (defc Point
+>     (def x : Point))
+> ```
+>
+> Wenn hier für `x` der Defaultwert berechnet wird, muss ein `Point` erzeugt werden. Dazu muss dort ein `x` initialisiert werden, was einen `Point` braucht ...
+>
+> Deshalb verbieten wir das in unserer Sprache. Der Typchecker muss das später prüfen (dafür sparen wir uns das Hantieren mit der Rekursion).
+>
+> **Hinweis**: Damit haben wir nur unmittelbare Rekursion abgedeckt. Eine Rekursion über gegenseitige Referenz wie in
+>
+> ``` clojure
+> (defc A
+>     (def x : B))
+>
+> (defc B
+>     (def x : A))
+> ```
+>
+> ist mit diesem Beispiel aber nicht abgedeckt. Da wir in Lispy aber für Klassen weder Forwärtsdeklaration noch Hoisting einbauen, kann dieser Fall in der Praxis nicht vorkommen: Wenn die Definition von Klasse `A` verarbeitet/geprüft wird, ist `B` noch nicht bekannt ...
+
+##### L-Class: Instanzen von Klassen erzeugen (Konstruktoraufruf)
+
+Klassen sind zunächst nur Strukturen mit Feldern und Methoden. Wir erzeugen Objekte und nutzen die Klassenstruktur als "Schablone", d.h. ein Objekt hat die in der Klasse angegebenen Felder und kennt die in der Klasse definierten Methoden.
+
+``` clojure
+(defc Point
+    (def x : int)
+    (defn m () : int (return 11)))
+
+
+(def p : Point)     ;; Variable vom Typ Point - Konstruktoraufruf
+(. p x)             ;; Zugriff auf das Feld x
+((. p m))           ;; Aufruf der Methode m()
+```
+
+###### Konstruktor: Defaultkonstruktor vom System (Interpreter)
+
+Unsere Beispielklasse `Point` hat ein Feld `x` sowie eine Methode `m()`. Um eine Instanz dieser Klasse zu erzeugen, reicht es, eine Variable mit diesem Typ anzulegen: `p` ist eine Variable vom Typ `Point`. Dabei wird der **parameterlose Defaultkonstruktor** aufgerufen - dieser wird **automatisch** von unserem **Laufzeitsystem (Interpreter) bereitgestellt** und initialisiert jedes Feld mit dem zum Typ passenden Defaultwert.
+
+> [!TIP]
+>
+> ####### So ähnlich funktioniert das im echten C++ auch
+>
+> ``` cpp
+> Point p;
+> ```
+>
+> Dabei wird der parameterlose Konstruktor für `Point` verwendet. Wenn in `Point` kein solcher Konstruktor definiert wurde, wird C++ einen impliziten Defaultkonstruktor verwenden. Dabei werden Felder mit Klassentypen durch den Aufruf ihres parameterlosen Konstruktors initialisiert; für einfache Felder wie `int x` gibt es in C++ keinen definierten Defaultwert, d.h. diese erhalten dadurch bei dieser Form der Deklaration jedoch nicht automatisch den Wert 0.
+>
+> Lispy legt dagegen für **jeden** Feldtyp einen definierten Defaultwert fest.
+>
+> Es gibt in C++ noch viele weitere Formen, Konstruktoren zu definieren und aufzurufen. Zur Vereinfachung lassen wir es in Mini-C++ bei dieser einfachen Variante.
+
+> [!TIP]
+>
+> ####### Defaultwert bei Funktionstypen
+>
+> Da Felder Funktionstypen haben dürfen, kann `(def p : Point)` auch ein Funktionsfeld ohne explizite Initialisierung erzeugen. Welchen Wert bekommt es?
+>
+> In L-Fun hatten wir definiert:
+>
+> ``` java
+> // InterpreterLfun
+> @Override
+> protected Value defaultFor(Type t) {
+>     if (t == BuiltinType.VOID) return UnitVal.UNIT;
+>     if (t instanceof FunType ft) return (NativeFunVal) _ -> defaultFor(ft.type());
+>     return super.defaultFor(t);
+> }
+> ```
+>
+> Felder mit Funktionstypen bekommen also eine als Lambda-Ausdruck formulierte native Funktion, die alle Parameter "schluckt", nichts tut und den Defaultwert für den Rückgabetyp zurückliefert.
+
+> [!IMPORTANT]
+>
+> ###### Designentscheidung: Kein "new"
+>
+> In Lispy gibt es kein `new` wie in Java oder anderen objektorientierten Sprachen. Mit `(def p : Point)` wird eine neue Instanz von `Point` angelegt (mit Defaultwerten). Für andere Initialisierungen haben wir in Lispy die `(object ...)`-Form (s.u.).
+>
+> In C++ gibt es zwar ein `new`, und das ruft auch den jeweiligen Konstruktor auf. Aber es macht noch **mehr**: Es reserviert Speicher auf dem Heap (normalerweise leben die Objekte/Variablen wie `Point p;` auf dem Stack) und legt das neue Objekt dort an. Es kommt dann ein **Pointer** auf das Objekt zurück ... Wer von Java kommt: `new` ist hier ein "*falscher Freund*"!
+
+###### Zugriff auf Felder und Methoden
+
+Jedes Objekt übernimmt die Struktur der Klasse. Es bekommt eine Liste mit Feldern, die in der Klasse deklariert sind, und es kennt die Methoden, wie sie in der Klasse deklariert sind.
+
+Für den Zugriff nutzt man den `.`-Operator:
+
+-   `(. p x)` greift auf das Feld `x` im Objekt `p` zu
+-   `(. p m)` liefert die parameterlose Methode `m` aus der Klasse `Point` zurück
+-   `((. p m))` ruft die parameterlose Methode `m` aus der Klasse `Point` auf dem Objekt `p` auf
+
+Objekte haben also die in der Klasse definierte Struktur (Felder) und API (Methoden). Gleichzeitig bilden sie eine Art Namensraum um die Felder und Methoden herum. Jedes Objekt bekommt seinen eigenen Satz an Feldern, während die Methoden nur einmal pro Klasse existieren müssen.
+
+Über Objekte kann man also komplexere Zustände modellieren.
+
+> [!TIP]
+>
+> In (Mini-) C++ wären das `p.x` bzw. `p.m()` (Feldzugriff bzw. Methodenaufruf). `(. p m)` lässt sich nicht direkt nachbauen.
+
+##### L-Class: Zugriff auf Member in Methoden und äußere Namen
+
+Klassen bilden ihren eigenen Namensraum mit eigenen Regeln für die Namensauflösung. Dies wird insbesondere bei L-Inherit (Vererbung) eine wichtige Rolle spielen.
+
+Deshalb werden **Member nicht lexikalisch** aufgelöst.
+
+``` clojure
+(def y : int 9)
+
+(defc Point
+    (def x : int)
+    (def y : int)
+    (defn sum () : int
+        (return (+ (. this x) y))))
+
+(def p : Point)
+((. p sum))
+```
+
+Für den Zugriff auf Member **innerhalb** von Methoden gibt es das Keyword `this`. Damit wird das **eigene Objekt** referenziert, d.h. zum Zugriff auf ein Feld `x` braucht man entsprechend `(. this x)`. Das funktioniert analog auch mit Methoden. Der Name `this` wird im Methodenkörper als besondere Bindung bereitgestellt. Welches Member `(. this x)` bezeichnet, wird dagegen über den Typ beziehungsweise die Klasse des Objekts bestimmt - nicht durch die gewöhnliche lexikalische Suche nach einer Variablen namens `x`.
+
+Den Zugriff über das spezielle Keyword `this` nennt man auch "qualifiziert".
+
+Nicht qualifizierte Namen, etwa das `y` in der Methode `sum()`, wird normal lexikalisch aufgelöst. Hier wird also **nicht** das Feld `y` gefunden, sondern nach einem Namen `y` im umgebenden Scope gesucht.
+
+Die Verwendung von `this` außerhalb von Methoden-Scopes macht keinen Sinn und muss vom Typechecker geprüft werden.
+
+> [!TIP]
+>
+> ###### Designentscheidung: Memberzugriff immer qualifiziert
+>
+> In Sprachen wie Java und C++ gibt es ebenfalls das `this`, mit unterschiedlicher Syntax: Java hat `this.x`, in C++ wäre es `this->x`. Damit greift man wie in Lispy und Mini-C++ auf die Member der Klasse zu.
+>
+> Allerdings gibt es komplexere Auflöseregeln: Für unqualifizierte Namen in Methodenkörpern wird oft zunächst lokal im Methodenkörper gesucht, dann in der Klasse und erst dann im Definitionsscope der Klasse (und ggf. weiter aufwärts in der Scope-Hierarchie).
+>
+> Wir sparen in Lispy und Mini-C++ diese Unterscheidung und machen uns damit das Tooling einfacher: In einer Methode bedeutet
+>
+> -   `x`: Zugriff auf eine Variable `x`. Diese muss entweder lokal in der Methode oder im Scope, in dem die Klasse definiert wurde (und ggf. aufwärts in der Scope-Hierarchie), sichtbar sein. Kein Zugriff auf Feld gleichen Names (sofern existent).
+> -   `(m)`: Aufruf einer Funktion `m()`. Diese muss entweder lokal in der Methode oder im Scope, in dem die Klasse definiert wurde (und ggf. aufwärts in der Scope-Hierarchie), sichtbar sein. Kein Aufruf einer Methode gleichen Names (sofern existent).
+> -   `(. this x)`: Zugriff auf das Feld `x` der Klasse
+> -   `(. this m)` Zugriff auf die Methode `m()` der Klasse
+> -   `((. this m))` Aufruf der Methode `m()` der Klasse
+
+##### L-Class: Initialisieren von Objekten
+
+Der Defaultkonstruktor im Interpreter weist jedem Feld einen Defaultwert zu, der für den jeweiligen Typ definiert wurde. Bei `int`-Feldern wäre dies beispielsweise der Wert `0`. Das ist nicht besonders praktisch, weil Lispy keine Zuweisung kennt und man entsprechend Objekte nach ihrer Konstruktion nicht mehr verändern kann.
+
+Hier kommt die `(object ...)`-Form ins Spiel.
+
+``` clojure
+(defc Point
+    (def x : int)
+    (def y : int)
+    (defn sum () : int
+        (return (+ (. this x) (. this y)))))
+
+(def p : Point (object Point (x 10) (y 2)))
+((. p sum))
+
+(+  (. (object Point (y 2))   y)
+    (. (object Point (x 10))  y))       ;; 2
+```
+
+In Lispy erzeugt die `(object ...)`-Form das angegebene Objekt und initialisiert die angegebenen Felder mit den jeweiligen Ausdrücken. Es müssen nicht alle Felder angegeben werden, die fehlenden Felder werden bei der Objekterzeugung mit ihrem Defaultwert initialisiert. Die `(object ...)`-Form ist eine Expression und kann damit an der Position des Initialisierungsausdrucks bei der Variablendefinition verwendet werden, oder direkt in komplexeren Ausdrücken oder als Defaultwert für Funktionsparameter.
+
+Es gibt folgende Rahmenbedingungen:
+
+-   Es muss mindestens eine Initialisierung (Name, Ausdruck) angegeben werden
+-   Es darf keine mehrfachen Initialisierungen geben: `(object Point (y 2) (y 4))` wäre ein Fehler
+-   Die verwendeten Namen müssen zu Feldern in der Klasse passen
+-   Die Typen der Initialisierungsausdrücke müssen zu den Feldtypen passen
+
+##### L-Class: Gebundene Methoden
+
+Eine Klasse definiert die Struktur: Welche Felder werden gruppiert, welche Methoden gibt es? Ein Objekt vom Typ der Klasse bekommt eine Kopie der Felder, damit es seinen eigenen Zustand verwalten kann (Klassen-Felder kennen Lispy und Mini-C++ nicht).
+
+Die Methoden braucht man aber nicht pro Objekt kopieren, es reicht, wenn diese einmal pro Klasse vorhanden sind. Beim Methodenzugriff `(. p f)` wird eine "bound method" (gebundene Methode) erzeugt: Ein Methodenzugriff liefert einen Funktionswert, der das empfangende Objekt als `this` festhält.
+
+``` clojure
+(defc Point
+    (def x : int)
+    (defn f () : int (return (. this x))))
+
+(def p : Point (object Point (x 7)))
+(def foo : (() -> int) (. p f))
+
+(def q : Point (object Point (x 42)))
+(def bar : (() -> int) (. q f))
+
+;; (foo) == ((. p f)), (bar) == ((. q f))
+(+ (foo) (bar))
+```
+
+                       +-----------------------------------------+
+                       | Global Environment                      |
+                       | Point -> ClassVal {x} {f}               |
+                       | p     -> InstanceVal P  {x = 7}         |
+                       | q     -> InstanceVal Q  {x = 42}        |
+                       | foo   -> gebundene Methode (f, P)       |
+                       | bar   -> gebundene Methode (f, Q)       |
+                       +-----------------------------------------+
+                              ^                            ^
+                              |                            |
+                Closure-Env der Methode f        Closure-Env der Methode f
+                              |                            |
+                   +---------------------+      +---------------------+
+                   | foo: This-Scope     |      | bar: This-Scope     |
+                   | this -> P           |      | this -> Q           |
+                   +---------------------+      +---------------------+
+                              ^                            ^
+                              |                            |
+                   +---------------------+      +---------------------+
+                   | Aufruf von (foo)    |      | Aufruf von (bar)    |
+                   | Param Scope         |      | Param Scope         |
+                   | (keine Parameter)   |      | (keine Parameter)   |
+                   +---------------------+      +---------------------+
+                              ^                            ^
+                              |                            |
+                   +---------------------+      +---------------------+
+                   | Body Scope von f    |      | Body Scope von f    |
+                   | (. this x) -> 7     |      | (. this x) -> 42    |
+                   +---------------------+      +---------------------+
+
+                                  (+ 7 42) -> 49
+
+Die Klasse `Point` hat das Feld `x` und die Methode `f()`.
+
+Bei der Erzeugung von `p` wird die Feldliste kopiert und in `p` das `x` mit dem Wert `7` initialisiert. Analog für `q`, hier bekommt das lokale `x` den Wert `42`.
+
+Die Objekte brauchen aber keine Kopie der Methoden! Es reicht, wenn sie ihre Klasse kennen. Für den Methodenzugriff `(. p f)` schaut man in der Klasse von `p`, also `Point`, nach und sucht dort nach der Methode `f()`. Wir kennen seit L-Fun die Interpretation von Funktionen - und Methoden sind zunächst nichts anderes als einfache Funktionen. D.h. wir können die gefundene Methode dann im Wesentlichen so interpretieren, wie wir es in L-Fun gewohnt sind.
+
+Damit dabei aber der Zugriff auf `this` im Methodenkörper klappt, müssen wir zur Laufzeit wissen, was `this` bedeutet: Es bezieht sich ja auf unser Objekt `p` bei `(. p f)` bzw. auf das Objekt `q` bei `(. q f)` ...
+
+Dazu wird nach dem Finden der Methode in der Klasse `Point` ein Funktionswert erzeugt, der das empfangende Objekt als `this` festhält und diese neue Funktion als "gebundene Methode" zurückgeliefert.
+
+Wenn bei der Ausführung der gebundenen Methoden das `(. this x)` auftaucht, wird es lexikalisch aufgelöst. Damit hat man das jeweilige aufrufende Objekt, und kann dort in diesem Objekt das Feld `x` nachschlagen.
+
+Damit kann man die gebundenen Methoden nahezu beliebig in Lispy herumreichen und zu einer späteren Zeit aufrufen. (**In C++ geht das leider nicht so einfach.**) Beispielsweise wurden oben zwei Variablen `foo` und `bar` definiert und als Werte wurden die gebundenen Methoden zugewiesen. Damit kann man beide Variablen aufrufen und hat in der Wirkung bei `(foo)` den Methodenzugriff `(. p f)` und bei `(bar)` den Methodenaufruf von `((. q f))`.
+
+##### L-Class: Kombination von Funktionen und Klassen
+
+Damit lassen sich in Lispy "wilde" Sachen anstellen:
+
+``` clojure
+(defc Point
+    (def x : (() -> int))
+    (defn f () : (() -> int) (return (. this x))))
+
+(defn wuppie () : int
+    (return 42))
+
+(def p : Point (object Point (x wuppie)))
+
+;; (. p x)      ;; wuppie
+;; (. p f)      ;; bound method
+;; ((. p f))    ;; wuppie
+;; (((. p f)))  ;; 42
+
+
+(def foo : (() -> (() -> int)) (. p f))
+((foo))  ;; 42
+```
+
+Felder können in Lispy auch einen Funktionstyp haben! `x` in `Point` ist vom Typ einer parameterlosen Funktion, die einen Integer zurückliefert. Die Methode `f()` in `Point` liefert eine solche Funktion zurück, indem es per `this` den Wert des Feldes `x` zurückgibt.
+
+Entsprechend kann man in Lispy bei der Objekterzeugung mit `object` auch eine normale Funktion `wuppie()` als Initialisierung für das Feld `x` wählen.
+
+Interessant sind jetzt die unterschiedlichen Zugriffe:
+
+-   `(. p x)` greift auf das Feld `x` im Objekt `p` zu und liefert die Funktion `wuppie()` zurück.
+-   `(. p f)` fragt die Methode `f()` auf dem Objekt `p` ab - `(. ...)` ist ja zunächst nur der Memberzugriff. Es kommt eine an `p` gebundene Methode zurück.
+-   `((. p f))` ruft die Methode `f()` auf dem Objekt `p` auf und liefert über die gebundene Methode und `this` den Wert von Feld `x` im Objekt `p` zurück (also wieder die Funktion `wuppie()`)
+-   `(((. p f)))` entspricht dem Funktionsaufruf von `wuppie()` und liefert die `42`.
+
+Man sieht die gebundene Methode schön an der Signatur der Variablen `foo`: Sie ist vom Typ `(() -> (() -> int))`. `foo` ist also eine parameterlose Funktion, die eine ebenfalls parameterlose Funktion zurückliefert, die ihrerseits einen Integerwert ergibt. Genau das ist `(. p f)`! Wir greifen über `(. ...)` auf das Member `f` in `p` zu, finden die Methode `f()` in der Klasse `Point`, binden diese an `p` und liefern die damit erzeugte neue Funktion ("gebundene Methode") zurück. Diese neue Funktion ist `(. p f)`, also eine parameterlose Funktion, die beim Aufruf eine parameterlose Funktion erzeugt (nämlich die in `x` für das Objekt `p` gespeicherte Funktion zurückliefert), deren Ergebnis wiederum ein Integerwert ist.
+
+##### L-Class: Konkrete Syntax
+
+Wie immer ergänzen wir die bisherige konkrete Syntax mit den neuen Regeln:
+
+``` ebnf
+eform  ::= '(' '+' eform eform+ ')' | '(' '-' eform eform+ ')' | INT
+INT    ::= [0-9]+
+---
+eform  ::= '(' '*' eform eform+ ')' | '(' '/' eform eform+ ')' | '(' '-' eform ')'
+---
+eform  ::= ID
+sform  ::= eform
+         | '(' 'def' ID ':' type eform? ')'
+         | '(' 'let' '(' ltBdg* ')' sform+ ')'
+ltBdg  ::= '(' ID ':' type eform? ')'
+type   ::= 'int'
+ID     ::= [a-zA-Z][a-zA-Z_0-9]*
+---
+eform  ::= 'true' | 'false'
+eform  ::= '(' '<' eform eform ')' | '(' '>' eform eform ')' | '(' '==' eform eform ')' | '(' '!=' eform eform ')'
+sform  ::= '(' 'if' eform sform+ elseb? ')' | '(' 'times' eform '(' ID ')'  sform+ ')'
+elseb  ::= '(' 'else' sform+ ')'
+type   ::= 'bool'
+---
+eform  ::= '(' eform eform* ')'
+sform  ::= '(' 'defn' ID '(' param* ')' ':' type sform+ ')'
+         | '(' 'return' eform ')'
+param  ::= '(' ID ':' type eform? ')'
+type   ::= 'void' | '(' '(' type* ')' '->' type ')'
+---
+
+eform  ::= '(' '.' 'this' ID ')' | '(' '.' eform ID ')'
+         | '(' 'object' ID fdInit+ ')'
+sform  ::= '(' 'defc' ID member* ')'
+member ::= '(' 'def' ID ':' type ')' | '(' 'defn' ID '(' param* ')' ':' type sform+ ')'
+fdInit ::= '(' ID eform ')'
+type   ::= ID
+
+lclass ::= sform* EOF
+```
+
+###### Klassendefinition
+
+Eine Klasse hat einen Namen und eine (ggf. leere) Liste mit Members (Felder und Methoden). Die Definition erfolgt mit der `defc`-Form.
+
+Felder haben in Lispy und Mini-C++ nur einen Namen und einen Typ, aber keinen Initialisierungsausdruck.
+
+Methoden sind in Lispy und Mini-C++ syntaktisch zunächst nur Funktionen, die in einer Klasse definiert werden.
+
+Klassendefinitionen sind Statements (`sform`) und können damit überall auftreten, wo `sform` erlaubt ist. Beispielsweise in einer Funktion:
+
+``` clojure
+(defn makeValue () : int
+    (defc Local
+        (def value : int))
+    (def p : Local (object Local (value 23)))
+    (return (. p value)))
+
+(makeValue)
+```
+
+###### Klassentyp
+
+Der Name einer Klasse bildet einen neuen Typ, d.h. der Name einer Klasse darf an Stellen auftauchen, wo ein Typ erwartet wird.
+
+###### Memberzugriffe
+
+Der Zugriff auf Member erfolgt **innerhalb von Methoden** über `this`: `'(' '.' 'this' ID ')'`. Dabei ist der angegebene Name das gewünschte Member (Feld, Methode) der Klasse.
+
+Für Variablen von einem Klassentyp, etwa `(def p : Point)` erfolgt der Zugriff auf Member ebenfalls über die `(. ...)`-Form: `'(' '.' eform ID ')'`, also beispielsweise `(. p x)`.
+
+Beide Formen sind Expressions, liefern bei der Auswertung also einen Wert.
+
+###### Objektinitialisierung
+
+In Lispy können mit der `(object ...)`-Form neue Objekte erzeugt werden. Dazu muss der Klassenname angegeben werden und eine Folge von Name-/Initialisierungsausdruck-Paaren. Auch diese Form ist eine Expression.
+
+##### L-Class: Abstrakte Syntax
+
+Wir ergänzen für den AST wie gewohnt die abstrakte Syntax:
+
+``` ebnf
+Expr   = IntLiteral(Int) | AddExpr(Expr, Expr) | SubExpr(Expr, Expr)
+---
+Expr   = MulExpr(Expr, Expr) | DivExpr(Expr, Expr)
+---
+Expr   = VarExpr(String)
+Stmt   = ExprStmt(Expr) | VarDecl(String, Type, Expr?) | BlockStmt([Stmt])
+Type   = IntType
+---
+Expr   = BoolLiteral(Bool) | LessThanExpr(Expr, Expr) | GreaterThanExpr(Expr, Expr) | EqualsExpr(Expr, Expr) | NotEqualsExpr(Expr, Expr)
+Stmt   = IfStmt(Expr, BlockStmt, BlockStmt) | TimesStmt(Expr, String, BlockStmt)
+Type   = BoolType
+---
+Expr   = CallExpr(Expr, [Expr])
+Stmt   = ReturnStmt(Expr) | FunDecl(String, Type, [VarDecl], BlockStmt)
+Type   = VoidType | FunType([Type], Type)
+---
+
+Expr   = MemberAccessExpr(Expr, String) | ThisExpr()
+Expr   = ObjectExpr(ClassType, [(String, Expr)])  // L-Class only
+Stmt   = ClassDecl(String, [VarDecl], [FunDecl])
+Type   = ClassType(String)
+
+Lclass = [Stmt]
+```
+
+###### Klassendefinition
+
+Für die Klassendefinition erzeugen wir uns ein `ClassDecl`-Statement. Dieses kennt den Namen der Klasse.
+
+Die Felder modellieren wir im AST als Liste von `VarDecl`, letztlich sind Felder nur Variablen in einer Klasse. Der Parser prüft über die Grammatik, dass es keine Initialisierungsausdrücke gab.
+
+Die Methoden bilden wir im AST als Liste von Funktionen ab.
+
+###### Klassentyp
+
+Der Name einer Klasse bildet einen neuen Typ. Der Parser "weiß", wo in der Eingabe ein Typ erwartet wird. Wenn dies ein Name (`ID`) ist, kann der Parser jetzt den `ClassType`-Knoten im AST einbauen und den Namen festhalten. Für die bisher verwendeten eingebauten Typen wie `int` ändert sich dadurch nichts.
+
+###### Memberzugriffe
+
+Wir definieren `this` als eigene Expression, die `ThisExpr`. Damit können wir dann den Memberzugriff uniform als `MemberAccessExpr(Expr, String)` definieren. Die `Expr` ist ein Ausdruck, der dann `this` oder `p` ergeben könnte (also das Objekt), und der String ist der Membername.
+
+Damit können wir auf Felder zugreifen: `(. p x)` ist `MemberAccessExpr(VarExpr("p"), "x")`, `(. this x)` wäre im AST eine `MemberAccessExpr(ThisExpr, "x")`.
+
+Der Zugriff auf Methoden ist prinzipiell damit ebenfalls abgebildet. Bei der Auswertung der `MemberAccessExpr` kommt dann etwas zurück, was **aufgerufen** werden kann. In der Regel hat deshalb man für einen Aufruf einer parameterlosen Methode wie `((. p f))` den Knoten `CallExpr(MemberAccessExpr(VarExpr("p"), "f"), [])` im AST.
+
+> [!TIP]
+>
+> ####### Anmerkung zu "this": konkrete vs. abstrakte Syntax
+>
+> In der konkreten Syntax haben wir formuliert `eform ::= '(' '.' 'this' ID ')'`. Damit darf syntaktisch ein `this` nur innerhalb einer Dot-Expression vorkommen.
+>
+> Im AST heben wir mit `Expr = ThisExpr()` das `this` auf die Ebene einer eigenständigen Expression, die auch außerhalb einer Dot-Expression (im AST als `MemberAccessExpr`) vorkommen *könnte*.
+>
+> Dieser scheinbare Widerspruch birgt aber Vorteile.
+>
+> Prinzipiell könnten wir auch in der konkreten Syntax `this` als eigenständige Expression formulieren. Dann müssten wir später noch stärker prüfen, wo überall `this` verwendet wurde - es ist ja nur im Methoden-Scope erlaubt und macht auch nur in Dot-Expressions Sinn. Durch die Einschränkung `eform ::= '(' '.' 'this' ID ')'` haben wir bereits im Parser geprüft, dass es `this` zumindest nur in einer Dot-Expression vorkommt - alles andere würde der Parser zurückweisen. Die Verwendung im Methoden-Scope ist über Syntax-Regeln nur schlecht zu beschreiben, weshalb wir diese Prüfung dem Typechecker überlassen.
+>
+> Damit kann nach dem Parser die scheinbar freie `ThisExpr` eben nicht überall auftauchen, wo `Expr` erlaubt ist, sondern praktisch nur als Receiver in einer `MemberAccessExpr`. Damit ersparen wir uns "Verrenkungen" bei der Definition von `MemberAccessExpr` und können als Receiver einfach `Expr` setzen.
+
+###### Objektinitialisierung
+
+Für die `(object ...)`-Form definieren wir die neue `ObjectExpr`. Diese speichert den angegebenen Klassentyp sowie eine Liste mit Name-/Ausdruck-Paaren für die Feldinitialisierung.
+
+##### L-Class: Erweiterung der Pipeline für L-Class
+
+-   ANTLR-Grammatik ergänzen
+-   `class LispyAstBuilderLclass extends LispyAstBuilderLfun` plus neue AST-Klassen
+-   `class NameResolverLclass extends NameResolverLfun`
+-   `class TypeCheckerLclass extends TypeCheckerLfun`
+-   `class InterpreterLclass extends InterpreterLfun`
+
+##### Wrap-up
+
+-   `defc` bündelt Felder und Methoden
+-   `(def p : Point)` erzeugt eine Instanz (Defaultwerte)
+-   `(object Point (x 10))` erzeugt eine Instanz und setzt angegebene Felder (übrige Felder behalten Defaultwerte)
+-   `(. p x)` liest ein Feld
+-   `(. p m)` liefert eine an `p` gebundene Methode
+-   `((. p m))` ruft gebundene Methode auf
+-   innerhalb der Methode bezeichnet `this` das gebundene Objekt
+-   AST kombiniert für Methodenaufrufe `MemberAccessExpr` und `CallExpr`.
+
+> [!TIP]
+>
+> <details open>
+> <summary><strong>📖 Zum Nachlesen</strong></summary>
+>
+> In ([Nystrom 2021](#ref-Nystrom2021)) kann man in Kapitel 12 "Classes" nachlesen. Wir werden allerdings einige Stellen etwas anders handhaben als im Buch.
+>
+> </details>
+
+> [!NOTE]
+>
+> <details >
+> <summary><strong>✅ Lernziele</strong></summary>
+>
+> -   k2: Ich kann Klasse, Instanz, Feld und Methode anhand eines Lispy-Beispiels voneinander unterscheiden.
+> -   k2: Ich kann erklären, warum `(. p m)` einen Methodenwert liefert, während `((. p m))` die Methode aufruft.
+> -   k2: Ich kann erklären, warum `x` und `(. this x)` innerhalb einer Methode unterschiedliche Namen beziehungsweise Member bezeichnen können.
+> -   k3: Ich kann für kurze Programme die Feldwerte nach einer Defaultkonstruktion oder einer `(object ...)`-Initialisierung bestimmen.
+> -   k3: Ich kann Klassendefinitionen, Objekterzeugungen und Memberzugriffe den vorgesehenen AST-Knoten zuordnen.
+> -   k4: Ich kann an einer gegebenen Klassen- und Objekterzeugung prüfen, ob Membernamen und Feldinitialisierungen die Sprachregeln von L-Class erfüllen.
+>
+> </details>
+
+> [!IMPORTANT]
+>
+> <details open>
+> <summary><strong>🏅 Challenges</strong></summary>
+>
+> **Ein Zeichen mehr - ein anderer Wert**
+>
+> Gegeben sei:
+>
+> ``` clojure
+> (defc Counter
+>     (def n : int)
+>     (defn read () : int
+>         (return (. this n))))
+>
+> (def c : Counter (object Counter (n 8)))
+> ```
+>
+> Ordnen Sie `(. c n)`, `(. c read)` und `((. c read))` jeweils zu: Feldwert, gebundener Methodenwert oder Ergebnis eines Methodenaufrufs. Welche der drei Formen hat/haben den Wert `8`? Skizzieren Sie für `((. c read))` die äußersten AST-Knoten.
+>
+> **Gleichnamig, aber nicht dasselbe**
+>
+> Gegeben sei:
+>
+> ``` clojure
+> (def x : int 100)
+>
+> (defc Box
+>     (def x : int)
+>     (defn value () : int
+>         (return (+ x (. this x)))))
+>
+> (def b : Box (object Box (x 7)))
+> ((. b value))
+> ```
+>
+> Welche beiden Werte gehen in die Addition ein, und welches Ergebnis entsteht? Ändern Sie nur den Rückgabeausdruck so, dass ausschließlich das Feld `x` der Instanz zweimal addiert wird. Erklären Sie dabei den Unterschied zwischen dem bloßen Namen `x` und `(. this x)`.
+>
+> **Konkrete Syntax und AST aufeinander abstimmen**
+>
+> Die AST-Regeln enthalten `ThisExpr()` und `MemberAccessExpr(Expr, String)`. Die konkrete Grammatik enthält dagegen als Sonderfall `'(' '.' 'this' ID ')'`.
+>
+> Diskutieren Sie zwei Möglichkeiten: Soll `this` eine eigenständige Expression sein, oder darf es ausschließlich innerhalb dieses Memberzugriffs vorkommen? Welche konkrete Grammatikregel beziehungsweise welche Aufgabe für den AST-Builder folgt aus Ihrer Entscheidung? Zeigen Sie anschließend den AST für `(. this x)`.
+>
+> </details>
+
+<a id="id-bf0a1c0d3dcb0ca49b13664e2ead35681c78ceb3"></a>
+
+#### L-Class: Semantische Analyse
+
+> [!IMPORTANT]
+>
+> <details open>
+> <summary><strong>🎯 TL;DR</strong></summary>
+>
+> Mit L-Class kommen Klassendeklarationen, Klassentypen, `this`, Objektausdrücke und Memberzugriffe zur semantischen Analyse hinzu. Der Nameresolver bindet den Klassennamen im umgebenden Scope und löst Klassentypen lexikalisch auf. Ein temporärer Scope dient dazu, doppelte Namen unter Feldern und Methoden zurückzuweisen; er ist nicht für spätere Memberzugriffe bestimmt. Für Methoden legt der Resolver einen zusätzlichen Scope mit `this` an. Dieser Scope muss der späteren Environment-Kette des Interpreters entsprechen, damit die berechneten Namenstiefen stimmen.
+>
+> Bei `(. obj member)` wird zunächst der Receiver-Ausdruck regulär analysiert. Der Membername wird dagegen nicht lexikalisch gesucht: Der Typechecker bestimmt anhand des statischen Klassentyps des Receivers, welches Feld oder welche Methode gemeint ist. Er hält die gefundene Memberdeklaration in einem Sidetable fest und liefert den Feldtyp beziehungsweise den Funktionstyp der Methode. Klassentypen werden über ihre aufgelöste `ClassDecl` verglichen, nicht über ihre Schreibweise/Namen. Bei `(object ...)` prüft der Typechecker die Feldnamen und die Typen der Initialisierungsausdrücke.
+>
+> </details>
+
+##### Klassen: Von der Eingabe zum AST
+
+``` clojure
+(defc Point
+    (def x : int)
+    (defn m () : int (return 11)))
+
+(def p : Point)
+(. p x)
+((. p m))
+```
+
+Daraus ergibt sich nach dem Parsen dieser AST:
+
+    +-- ClassDecl("Point")
+    |   +-- fields
+    |   |   +-- VarDecl("x", int)
+    |   +-- methods
+    |       +-- FunDecl("m", int)
+    |       |   +-- params
+    |       +-- BlockStmt
+    |           +-- ReturnStmt
+    |               +-- IntLiteral(11)
+    +-- VarDecl("p")
+    |   +-- ClassType("Point")
+    +-- MemberAccessExpr
+    |   +-- VarExpr("p")
+    |   +-- "x"
+    +-- CallExpr
+        +-- MemberAccessExpr
+        |   +-- VarExpr("p")
+        |   +-- "m"
+        +-- args
+
+Wir haben für Klassen die Deklaration und die Instanziierung sowie den Umgang mit den Members gesehen. Diese müssen wir in unsere Pipeline einbauen. Dabei gilt es einige Randbedingungen zu beachten:
+
+-   Neue Knoten im AST:
+    -   Klassendeklaration (Statement) als `ClassDecl(String name, List<VarDecl> fields, List<FunDecl> methods)`
+    -   `this` (Expression) als `ThisExpr()`
+    -   Memberzugriff (Expression) als `MemberAccessExpr(Expr receiver, String memberName)`
+    -   `(object ...)`-Form (Expression) erscheint als `ObjExpr(ClassType klass, List<FieldInit> fields)`
+    -   Tupel für Name-/Ausdruck-Paare: `FieldInit(String fieldName, Expr value)` (weder Expression noch Statement)
+
+<!-- -->
+
+-   Randbedingungen und Designentscheidungen
+    -   Keine expliziten Sichtbarkeiten, alles "`public`"
+    -   Objekterzeugung durch Definition einer Variablen `(def var Point)` oder `ObjExpr`
+        -   Bereitstellung eines automatischen parameterlosen Defaultkonstruktors (belegt alle Felder mit ihren Defaultwerten für den jeweiligen Typ)
+        -   `ObjExpr` erzeugt neues Objekt mit angegebenen Initialisierungen:
+            -   Es muss mindestens eine Initialisierung (Name, Ausdruck) angegeben werden
+            -   Es darf keine mehrfachen Initialisierungen geben: `(object Point (y 2) (y 4))` wäre ein Fehler
+            -   Die verwendeten Namen müssen zu Feldern in der Klasse passen
+            -   Die Typen der Initialisierungsausdrücke müssen zu den Feldtypen passen
+    -   Membernamen müssen eindeutig sein
+        -   Kein Überladen von Methoden
+        -   Feldnamen und Methodennamen müssen sich unterscheiden
+    -   Keine Initialisierungsausdrücke für Felder
+    -   Felder dürfen nicht vom selben Typ wie die Klasse sein
+    -   Felder können einen Funktionstyp als Typ haben
+    -   Methoden können (wie Funktionen) Defaultparameter haben
+    -   Zugriff auf Member
+        -   Von außen über den Dot-Operator `(. obj member)`
+        -   Dabei kann `obj` ein beliebiger Ausdruck sein, der zu einem Objekt evaluieren muss
+        -   Innerhalb von Methoden Memberzugriff nur qualifiziert mit `this`: `(. this member)`
+        -   Member werden **nicht lexikalisch aufgelöst**
+    -   Lexikalische Auflösung nicht-qualifizierter Namen in Methoden: Methodenbody, Parameterscope, `this`-Scope, Scope zur Definitionszeit der Klasse/Methode
+    -   `this` darf nur innerhalb von Methoden vorkommen
+    -   `(. p f)` liefert eine gebundene Methode zurück:
+        -   Suche nach `f` in der Klasse von `p`
+        -   Nach dem Finden der Methode in der Klasse `P` ein Kind-Scope von ihrem Closure-Scope angelegt
+        -   Darin wird der Name `this` an das jeweilige aufrufende Objekt gebunden.
+        -   Diesen Kindscope nutzt man nun, um eine **neue** Funktion zu definieren:
+            -   Parameterliste und Liste der Statements im Body werden übernommen,
+            -   als Closure-Scope wird der Kindscope mit dem `this` benutzt.
+    -   Übergabe von Objekten an Funktion und Rückgabe stets per **Call-by-Value** (rekursive Kopie -\> Laufzeit, vgl. [L-Class: Laufzeit](#id-e3a17e6c4a52e14da1b31f4e72cf2f08b8fdb65d))
+    -   Klassen können verschachtelt definiert werden, beispielsweise in einem lokalen Scope o.ä.
+
+<!-- -->
+
+-   Interessant, aber hier nicht betrachtet:
+    -   Weitere Konstruktoren (Copy-Konstruktor, User-defined Ctors, ...)
+    -   Referenz- und Pointer-Typen
+    -   Speicherverwaltung
+
+##### Namensauflösung einer Klassendeklaration
+
+Der wichtigste neue Baustein im AST ist die `ClassDecl(String name, List<VarDecl> fields, List<FunDecl> methods)`. Diesen binden wir im Nameresolver in `resolve(stmt)` als neuen Fall ein:
+
+``` java
+    // NameResolverLclass, resolve(stmt)
+    case ClassDecl cls -> {
+        scope.bind(cls.name(), cls);
+
+        // check for duplicate member names
+        beginScope();
+        hoistFunctions(cls.methods(), scope); // bind method in dummy scope, avoid duplicates
+        cls.fields().forEach(this::resolve);  // bind field in dummy scope, avoid duplicates
+        endScope();
+
+        // resolve remaining method structure: params and method body
+        beginScope();
+        scope.bind("this", cls); // "this" in scope between enclosing and parameter scope
+        cls.methods().forEach(this::resolve);
+        endScope();
+    }
+```
+
+Wir binden zunächst den Deklarationsknoten im AST an den Klassennamen im aktuellen Scope. Damit kann dieser Klassenname sowohl für Felder als auch in den Methoden als Typ verwendet werden. Bei Feldern wollen wir dies eigentlich nicht - hier wird der Typchecker eine entsprechende Regel bekommen.
+
+Um die Eindeutigkeit der Membernamen zu prüfen, greifen wir zu einem Trick: Wir verwenden einen "Wegwerf"-Scope und "hoisten" die Methoden darin und lösen anschließend die Felder über die bereits existierende `VarDecl`-Behandlung auf. Dabei werden die Methodennamen und die Feldnamen im aktuellen (Wegwerf-) Scope gebunden. Da Member später nicht lexikalisch aufgelöst werden, sondern immer nur über ihre Klassenstruktur, können wir diesen Scope deshalb entfernen. Aber der Wegwerf-Scope hat seine Pflicht getan: Namen dürfen wie immer nur einmal gebunden werden, d.h. doppelte Namen würden automatisch zu einer Fehlermeldung und zum Abbruch führen. Und für die Felder haben wir über die `VarDecl` dann auch bereits die Typen aufgelöst.
+
+Für das Auflösen der Methodenkörper legen wir einen neuen Kind-Scope unter dem aktuellen Scope (in dem auch die Klasse definiert ist) an: Hier binden wir `this` an die Klasse. Dann lösen wir jede Methode wie eine `FunDecl` auf. Später im Interpreter werden wir ebenso vorgehen, d.h. die jetzt berechneten Suchtiefen (lexikalische Auflösung) passen dann ...
+
+> [!TIP]
+>
+> Der Wegwerf-Scope bindet alle Membernamen werden in sich - Duplicate werden über das Scope-System zurückgewiesen. Anschließend wird der Wegwerf-Scope wieder entfernt. Für das Auflösen der Methodenkörper wird ein **neuer** Scope erzeugt.
+>
+> Ein unqualifizierter Zugriff auf ein Feld `x` in einem Methodenkörper taucht als `VarExpr("x")` im AST auf. Er wird bereits beim Auflösen der Methodenkörper bei `super.resolve(e)` als unbekannter Name scheitern, da der Wegwerf-Scope mit der Member-Bindung für `x` nicht mehr existiert. Falls ein äußerer lexikalischer Name `x` existiert, wird dieser aufgelöst - das entspricht den Lispy-Regeln zur lexikalischen Auflösung.
+>
+> Analog beim unqualifizierten Zugriff auf eine Methode `m()` in einem Methodenkörper: Diese taucht als `CallExpr(VarExpr("m"), ())` im AST auf. Sie wird ebenfalls beim Auflösen der Methodenkörper bei `super.resolve(e)` als unbekannter Name scheitern, da der Wegwerf-Scope mit der Bindung der Methodennamen bereits entfernt wurde.
+
+Da wir kein Hoisting und keine Vorwärtsdeklarationen für Klassen haben, können Lispy-Klassen nur jeweilse bereits vollständig definierte andere Klassen nutzen.
+
+> [!IMPORTANT]
+>
+> ###### Die Auflösung der Member einer Klasse erfolgt **nicht lexikalisch**!
+>
+> Wir haben den normalen lexikalischen Auflösemechanismus über die Scopes, quasi "nach oben" ("vertikal"). Das gilt für Variablennamen, Funktionsnamen, Klassennamen, ... Bei Klassen haben wir im Methodenkörper ebenfalls diesen "vertikalen" Auflösemechanismus über die Scopes.
+>
+> Die Member lösen wir aber nicht in den Scopes auf, sondern nur in der Klasse. Sobald wir mit L-Inherit auch Vererbung kennen, müssen wir hier entlang der Vererbungskette auflösen. Dies ist ein zweiter Auflösestrang, der quasi "seitlich" ("horizontal") abläuft und nur die involvierten Klassen betrifft. Letztlich passiert das immer, wenn wir eine `MemberAccessExpr(Expr receiver, String memberName)` haben: Den Receiver lösen wir normal *vertikal* über die Scopes auf, das Member dann über die gefundene Klasse *seitlich*.
+
+> [!IMPORTANT]
+>
+> ###### Der künstliche "this"-Scope muss zur späteren Environment-Kette passen
+>
+> Die vom Nameresolver berechnete Suchtiefe ist nur dann richtig, wenn der Interpreter zwischen Klassen-Closure und Parameter-Environment ebenfalls denselben zusätzlichen `this`-Scope anlegt (was er tun wird - siehe [L-Class: Laufzeit](#id-e3a17e6c4a52e14da1b31f4e72cf2f08b8fdb65d)).
+>
+> Beide Systeme (Nameresolver und Interpreter) müssen also **gemeinsam betrachtet werden und eng aufeinander abgestimmt** sein.
+
+##### Namensauflösung der neuen Expressions
+
+Wir müssen für die drei neuen Expressions in `resolve(expr)` entsprechende Fälle anlegen:
+
+``` java
+    // NameResolverLclass, resolve(expr)
+    case ObjExpr(ClassType klass, List<FieldInit> fields) -> {
+        resolve(klass);  fields.forEach(f -> resolve(f.value()));
+    }
+
+    case ThisExpr e -> sema.thisDecls.put(e, scope.resolve("this"));
+
+    case MemberAccessExpr(Expr rec, String mem) -> resolve(rec);
+```
+
+Die `ObjExpr` besteht aus dem Klassentyp sowie einer Liste mit Name-/Initausdruck-Paaren. Wir lösen jedes dieser Elemente auf.
+
+Für jede `ThisExpr` muss lexikalisch gesucht werden. Da wir in den Methoden einen künstlichen Scope mit `this` angelegt hatten, sollten wir innerhalb von Methoden `this` in der passenden Höhe finden. Dies tragen wir analog zur `VarDecl` in einen Sidetable ein: Welche `ClassDecl` haben wir gefunden, und wie viele Schritte mussten wir nach oben gehen?
+
+Bei einer `MemberAccessExpr` haben wir als `Expr` den Ausdruck, der zum Objekt evaluieren muss. Das kann auch `ThisExpr` sein! Diesen Ausdruck lösen wir wie immer lexikalisch auf. Den Membernamen dagegen untersuchen wir nicht lexikalisch - hier muss die Auflösung über die Klassenstruktur erfolgen. Das erledigt der Typechecker.
+
+Wir müssen außerdem `resolve(type)` ergänzen: Der Name im `ClassType` muss lexikalisch aufgelöst werden, auch dieses Resolve-Ergebnis tragen wir in einem neuen Sidetable ein:
+
+``` java
+@Override
+protected void resolve(Type type) {
+    if (type instanceof ClassType ct) sema.typeDecls.put(ct, scope.resolve(ct.name()));
+    else super.resolve(type);
+}
+```
+
+##### Sidetable: neue Felder
+
+``` java
+public class SemaInfo {
+
+    public Scope globalScope = new Scope();
+    public Env globalEnv = new Env();
+
+    public Map<VarExpr, Resolution> varDecls = new IdentityHashMap<>();
+    public Map<ThisExpr, Resolution> thisDecls = new IdentityHashMap<>();
+    public Map<ClassType, Resolution> typeDecls = new IdentityHashMap<>();
+
+    public Map<MemberAccessExpr, Stmt> memberDecls = new IdentityHashMap<>();
+
+    public Map<ClassDecl, ClassValue> classValues = new IdentityHashMap<>();
+
+    // ...
+}
+```
+
+Wir hatten bereits für `VarExpr` die Auflösung festgehalten: Welche `VarDecl` gehört dazu, und wie viele Schritte muss man in der Scope-Hierarchie nach oben gehen? Dazu hatten wir die Klasse `Resolution` definiert: `Resolution(Stmt decl, int depth)`.
+
+Nun brauchen wir das auch für `ThisExpr` und `ClassType`. Ein `this` wird innerhalb von Methoden auf die im künstlichen `this`-Scope gebundene `ClassDecl` aufgelöst. Der Name im `ClassType` wird lexikalisch zu der passenden Deklaration aufgelöst.
+
+Für den Typechecker und Interpreter ist es wichtig, für eine `MemberAccessExpr` festhalten zu können, wohin der Member-Name aufgelöst wurde (Deklarationsknoten im AST). Dann muss diese Auflösung nicht immer wieder vorgenommen werden. Dies wird normalerweise die `VarDecl` des Feldes oder die `FunDecl` einer Methode in einer Klasse sein. Der gefundene AST-Knoten reicht; eine Suchtiefe gibt es nicht, weil wir Member nicht lexikalisch auflösen.
+
+Der Interpreter kann in den meisten Fällen über `varDecls`, `thisDecls` und `typeDecls` das korrekte Environment berechnen und dort die gewünschte Information abrufen oder hinterlegen. Es gibt leider einige wenige Fälle, wo dies nicht klappt. Insbesondere brauchen wir eine Zuordnung von (im Interpreter) verarbeiteten `ClassDecl`-Knoten im AST zu den daraus in L-Class neu erzeugten `ClassValue`-Werten im Environment. Dies werden wir noch in [L-Class: Laufzeit](#id-e3a17e6c4a52e14da1b31f4e72cf2f08b8fdb65d) genauer sehen.
+
+Überblick über die Sidetables in Sprachversion L-Class:
+
+| Sidetable | Auflösung | Schreiben | Lesen |
+|---------|-----------------------|---------------------|---------------------|
+| `varDecls` | `VarExpr` zu `VarDecl` plus Tiefe | `NameResolverLvar` | Typechecker, Interpreter |
+| `thisDecls` | `ThisExpr` zu `ClassDecl` plus Tiefe | `NameResolverLclass` | Typechecker, Interpreter |
+| `typeDecls` | `ClassType` zu `ClassDecl` plus Tiefe | `NameResolverLclass` | Typechecker, Interpreter |
+| `memberDecls` | `MemberAccessExpr` zu `VarDecl` oder `FunDecl` | `TypeCheckerLclass` | `TypeCheckerLclass`, `InterpreterLclass` |
+| `classValues` | `ClassDecl` zu `ClassValue` | `InterpreterLclass`, `SemaInfo` (Prelude) | Interpreter |
+
+##### Typprüfen der Klassendeklaration
+
+Im Typechecker für L-Class müssen wir nun die Typen für Klassen behandeln und prüfen.
+
+In `check(stmt)` ergänzen wir einen neuen Fall für `ClassDecl`. Für diesen AST-Knoten müssen wir prüfen, ob die Typen der Felder auflösbar sind und ob wir nicht versehentlich als Feldtyp die aktuelle Klasse benutzt haben. Für die Methoden können wir einfach den bereits existierenden `check(FunDecl)` wiederverwenden. Zusätzlich brauchen wir später bei den Expressions die aktuelle Klasse, deshalb legen wir im Typechecker einen kleinen Stack an und pushen die aktuelle ClassDecl am Anfang auf den Stack und am Ende der Behandlung nehmen wir sie wieder herunter:
+
+``` java
+protected Deque<ClassDecl> classStack = new ArrayDeque<>();
+
+    // TypeCheckerLclass, check(stmt)
+    case ClassDecl cls -> {
+        classStack.push(cls); // for ThisExpr
+        cls.fields().forEach(this::checkNonRecursiveField);
+        cls.methods().forEach(this::check);
+        classStack.pop();
+    }
+```
+
+> [!TIP]
+>
+> Wenn es ein `AssignStmt` gibt (etwa in Mini-C++), dann muss in `check(stmt)` die bereits seit L-Var existierende Behandlung ergänzt werden: In L-Var kannten wir nur Variablen (also `VarExpr`) als Zuweisungsziel, jetzt kann das auch eine `MemberAccessExpr` sein, die zu einer `VarExpr` auflösen sollte (also ein Feld) - anderenfalls hätten wir beispielsweise eine Methode oder andere ungeeignete Elemente als Zuweisungsziel, was wir hier verhindern müssen.
+
+##### Typechecker: Prüfung der Klassentypen
+
+Ein Klassentyp ist eigentlich nur ein Wrapper um einen Namen (`String`). Im Nameresolver haben wir zu diesem Namen einen Deklarationsknoten aufgelöst und im Sidetable `typeDecls` festgehalten. Jetzt müssen wir schauen, dass dieser Deklarationsknoten tatsächlich eine `ClassDecl` ist ...
+
+Zusätzlich müssen wir im Typechecker zwei unterschiedliche `ClassType`-Knoten im AST vergleichen können. Es kann ja vorkommen, dass an unterschiedlichen Stellen im Programm auf dieselbe Klasse verwiesen wird, beispielsweise wenn zwei Variablen der Klasse `C` angelegt werden, gibt es im AST zwei verschiedene `ClassType("C")`-Knoten. Bei der Namenauflösung wurde für beide ein Deklarationsknoten gefunden und im Sidetable `typeDecls` festgehalten - hoffentlich bei beiden dieselbe `ClassDecl` von `C` (das prüfen wir jetzt).
+
+Dazu reicht es nicht, einfach die gekapselten Strings zu vergleichen, sondern wir müssen das zugehörige `ClassDecl` finden und auf Objektgleichheit prüfen. Prinzipiell könnten wir dazu über den Sidetable `typeDecls` gehen und für beide `ClassType`-Knoten jeweils die `ClassDecl` herausfischen und diese dann vergleichen. Das passiert leider relativ oft, sodass es sich lohnt, beim Typprüfen der `ClassType` ein neues `ResolvedClassType`-Objekt anzulegen und dort die `ClassDecl` zu speichern.
+
+``` java
+record ResolvedClassType(String name, ClassDecl declaration) implements Type {}
+```
+
+``` java
+@Override
+protected Type check(Type syntaxType) {
+    if (syntaxType instanceof ResolvedClassType) return syntaxType;
+
+    if (syntaxType instanceof ClassType ct) {
+        Stmt decl = sema.typeDecls.get(ct).decl();
+        if (decl instanceof ClassDecl clsDecl)
+            return new ResolvedClassType(ct.name(), clsDecl);
+        throw new RuntimeException("unresolved class type");
+    }
+
+    return super.check(syntaxType);
+}
+
+@Override
+protected void sameType(Type expected, Type actual) {
+    if (expected instanceof ResolvedClassType a && actual instanceof ResolvedClassType b) {
+        if (a.declaration() != b.declaration())
+            throw new RuntimeException("mismatch in classdecl nodes");
+        return;
+    }
+    if (expected instanceof ClassType || actual instanceof ClassType)
+        throw new RuntimeException("(internal) unresolved class type in comparison");
+    super.sameType(expected, actual);
+}
+```
+
+**Anmerkung**: Den `ResolvedClassType` nutzen wir aber nur intern im Typechecker für die Typprüfungen.
+
+##### Typprüfen der neuen Expressions
+
+Wir haben drei neue Expressions in L-Class: `ThisExpr`, `ObjExpr` und `MemberAccessExpr`. Die ersten beiden sind relativ einfach in der Typprüfung:
+
+Eine `ThisExpr` kapselt nichts. Aber wir müssen prüfen, ob wir aktuell in einer Klasse und in einer Methode sind - d.h. der neue Klassenstack `classStack` und der in L-Fun angelegte Funktionsstack `funStack` dürfen beide nicht leer sein. Zusätzlich muss die aktuell oben im Klassenstack liegende `ClassDecl` exakt die sein, die der Nameresolver für diesen `ThisExpr`-Knoten im Sidetable `thisDecls` abgelegt hat. (Dies sollte an sich, wenn wir im Nameresolver keinen Fehler gemacht haben, automatisch gelten.)
+
+Eine `ObjExpr(ClassType klass, List<FieldInit> fields)` hat einen `ClassType`. Den lösen wir über `check(klass)` auf und bekommen ein `ResolvedClassType` mit dem zugehörigen `ClassDecl`-Knoten. Darin haben wir die Liste der in der Klasse deklarierten Felder samt ihrer Typen - jetzt müssen wir nur noch die Liste `fields` (die Initialisierungsausdrücke) durchgehen und schauen, (a) dass in `fields` kein Name mehrfach vorkommt, (b) dass die Namen deklarierten Feldern entsprechen, und (c) dass schließlich die Typen der Init-Ausdrücke (per `check()` auswerten) den deklarierten Feldtypen entspricht. (Über den Parser/die Grammatik ist sichergestellt, dass `ObjExpr` mindestens einen Initialisierungsausdruck enthält. Fehlende Felder werden wie gewohnt mit den zum Typ passenden Defaultwerten initialisiert.)
+
+Die `MemberAccessExpr` ist dagegen interessanter:
+
+``` java
+    // TypeCheckerLclass, check(expr): MemberAccessExpr(Expr receiver, String memberName)
+    case MemberAccessExpr mae -> {
+        ClassDecl staticClass = lookupClass(mae.receiver());
+        Stmt member = lookupMember(staticClass, mae.memberName());
+        sema.memberDecls.put(mae, member);
+
+        yield switch (member) {
+            case VarDecl field -> check(field.type()); // obj.x & obj.x=42;
+            case FunDecl method -> checkMethodAccess(mae, method, staticClass); // obj.m()
+            default -> throw new RuntimeException("(internal) unsupported member");
+        };
+    }
+```
+
+``` java
+protected Type checkMethodAccess(MemberAccessExpr mae, FunDecl method, ClassDecl staticClass) {
+    return funTypeFor(method);
+}
+```
+
+Wir haben drei verschiedene Stellen, wo uns eine `MemberAccessExpr` begegnen kann:
+
+(a) lesend in einem Ausdruck,
+(b) schreibend als Ziel in einer Zuweisung, und
+(c) als Methodenaufruf. Zusätzlich ist der "Receiver" der `MemberAccessExpr` eine Expression, deren Typ sich zu einem Klassentyp auflösen lassen muss: `check(receiver)` liefert den `ResolvedClassType` mit der verpackten `ClassDecl`. Die ist oben im Beispiel in der Methode `lookupClass()` verpackt.
+
+Dann müssen wir das Member mit dem angegebenen Namen in der Klasse suchen. Die `ClassDecl` hat eine `List<VarDecl>` mit Feldern und eine `List<FunDecl>` mit Methoden. Wir hatten bereits geprüft, dass keine Membernamen mehrfach vorkommen, d.h. wir können jetzt einfach nacheinander durch die Liste der Felder und dann durch die Liste der Methoden gehen und nach dem Namen suchen. Das ist in die Methode `lookupMember()` verpackt. Das Ergebnis ist der Deklarationsknoten im AST des gefundenen Members, also eine `VarDecl` bei einem Feld bzw. eine `FunDecl` bei einer Methode. Dieses Ergebnis legen wir im neuen Sidetable `memberDecls` ab, damit wir später diese Auflösung nicht erneut machen müssen.
+
+> [!TIP]
+>
+> Die drei Methoden `lookupClass()`, `lookupMember()` und `checkMethodAccess()` sind mit Blick auf die nächste Sprachstufe L-Inherit bereits als Hilfsmethoden ausgelagert. Damit ersparen wir uns später das Refactoring - wenn nämlich Vererbung im Spiel ist, ist die Auflösung der Klasse und der Member etwas komplexer als hier in L-Class. Wir können die beiden Methoden in L-Inherit dann einfach überschreiben und haben damit automatisch die neue Funktionalität und müssen den `case` nicht noch einmal wiederholen.
+
+Unsere Member sind entweder ein Feld (`VarDecl`) oder eine Methode (`FunDecl`). Zum Fortsetzen der Typprüfung müssen wir bei einem Feld noch den Typ des Feldes prüfen und zurückgeben, d.h. bei einem `ClassType` prüfen wir, ob der Name tatsächlich zu einer Klasse gehört. Bei einer Methode müssen wir in L-Class die Typen der Methodenparameter sowie den Rückgabetyp prüfen und ein passendes `FunType` als Rückgabe erzeugen. Da eine Methode einfach eine Funktion ist, nutzen wir die bereits in L-Fun definierte Hilfsfunktion:
+
+``` java
+protected FunType funTypeFor(FunDecl fn) {
+    return new FunType(fn.params().stream()
+                                  .map(VarDecl::type)
+                                  .map(this::check)
+                                  .toList(),
+                       check(fn.type()));
+}
+```
+
+**Anmerkung**: In L-Fun hatten wir diesen Schnipsel direkt in einem `case` im Typechecker drin, für die Wiederverwendung lagern wir es dort in eine Hilfsmethode aus (kleines Refactoring).
+
+Damit haben wir den Typ des Members (für einen Feldzugriff und einen Methodenzugriff) bestimmt und zurückgeliefert.
+
+In Lispy haben wir glücklicherweise keine Zuweisungen. Aber falls es Zuweisungen in der Sprache gäbe, müsste `check(stmt)` der `case` für das `AssignStmt` ergänzt werden und den dann in L-Var implementierten Basisfall (linke Seite der Zuweisung ist eine Variable) ergänzen: Wenn auf der linken Seite der Zuweisung eine `MemberAccessExpr` auftaucht, sollte im Sidetable `memberDecls` zu dieser `MemberAccessExpr` besser ein `VarDecl` gespeichert sein! Sonst würden wir versuchen, einer Methode `m()` etwas zuzuweisen, in C++ etwa so `obj.m = 7;` (autsch!).
+
+##### Wrap-Up
+
+-   Klassennamen und `this` werden **lexikalisch** aufgelöst (Scopes)
+-   Membernamen werden über den Klassentyp des Receivers aufgelöst
+
+<!-- -->
+
+-   Gebundene Methoden: `this`-Scope/-Environment muss in Resolver und Interpreter an derselben Position liegen
+
+<!-- -->
+
+-   Zwei Klassentypen sind gleich, wenn sie dieselbe `ClassDecl` bezeichnen
+-   Memberzugriff hat den Typ des Feldes oder den Funktionstyp der Methode
+
+> [!TIP]
+>
+> <details open>
+> <summary><strong>📖 Zum Nachlesen</strong></summary>
+>
+> In ([Nystrom 2021](#ref-Nystrom2021)) kann man in Kapitel 12 "Classes" nachlesen. Wir handhaben allerdings einige Stellen etwas anders als im Buch.
+>
+> </details>
+
+> [!NOTE]
+>
+> <details >
+> <summary><strong>✅ Lernziele</strong></summary>
+>
+> -   k2: Ich kann erklären, warum Klassennamen lexikalisch, Membernamen aber über den Klassentyp des Receivers aufgelöst werden.
+> -   k2: Ich kann erläutern, wozu der temporäre Member-Scope und der zusätzliche `this`-Scope dienen.
+> -   k3: Ich kann für einen gegebenen `this`- oder Klassentyp-Ausdruck die lexikalische Auflösung und ihren Sidetable-Eintrag bestimmen.
+> -   k3: Ich kann für `(. obj member)` die passende Memberdeklaration und den resultierenden Typ ermitteln.
+> -   k3: Ich kann bei einer `(object ...)`-Form doppelte oder unbekannte Feldnamen und unpassende Initialisierungstypen erkennen.
+> -   k4: Ich kann bei einer falschen Namenstiefe prüfen, ob der `this`-Scope im Resolver und in der vorgesehenen Environment-Kette übereinstimmt.
+>
+> </details>
+
+> [!IMPORTANT]
+>
+> <details open>
+> <summary><strong>🏅 Challenges</strong></summary>
+>
+> **Zwei Wege der Namensauflösung**
+>
+> ``` clojure
+> (def x : int 7)
+>
+> (defc Point
+>     (def x : int)
+>     (defn getX () : int
+>         (return (. this x))))
+>
+> (def p : Point)
+> (. p x)
+> ```
+>
+> 1.  Wie wird das `this` in `getX()` aufgelöst, und wie wird anschließend das Member `x` in `(. this x)` gefunden?
+> 2.  Welche Deklaration bezeichnet `x` in `(. p x)`?
+> 3.  Welche dieser Auflösungen benötigen eine lexikalische Suchtiefe?
+>
+> **Gleicher Name, unterschiedlicher Klassentyp**
+>
+> ``` clojure
+> (defc Box
+>     (def value : int))
+>
+> (let ()
+>     (defc Box
+>         (def value : int))
+>     (def inner : Box))
+>
+> (def outer : Box)
+> ```
+>
+> -   Auf welche `ClassDecl` zeigen die Klassentypen von `inner` und `outer`?
+> -   Warum reicht der Vergleich der beiden Strings `"Box"` zur Typgleichheit nicht aus?
+> -   Welche Information muss der Resolver für beide `ClassType`-Knoten festhalten?
+>
+> **Fehler in einem Objektausdruck finden**
+>
+> Betrachten Sie:
+>
+> ``` clojure
+> (defc Point
+>     (def x : int)
+>     (def y : int))
+>
+> (object Point (x 2) (x 3))
+> (object Point (z 2))
+> (object Point (x true))
+> ```
+>
+> Ordnen Sie jedem Ausdruck die (ggf.) verletzte Regel zu. Skizzieren Sie anschließend für einen gültigen Ausdruck `(object Point (x 2))`, welche Prüfungen der Typechecker durchführt. Halten Sie fest, welchen Defaultwert `y` nach Ihrer festgelegten Sprachregel erhält.
+>
+> </details>
+
+<a id="id-e3a17e6c4a52e14da1b31f4e72cf2f08b8fdb65d"></a>
+
+#### L-Class: Laufzeit
+
+> [!IMPORTANT]
+>
+> <details open>
+> <summary><strong>🎯 TL;DR</strong></summary>
+>
+> Eine `ClassDecl` wird zur Laufzeit in ein `ClassVal` übersetzt und unter ihrem Klassennamen im aktuellen Environment abgelegt.
+>
+> Der Klassenwert `ClassVal` enthält die Feldtypen und ausführbare Methodenwerte. Methoden werden dabei als ausführbare `FunVal` angelegt und fangen das Environment der Klassendefinition als Closure-Environment ein. Eine Instanz wird durch ein `InstanceVal` mit Verweis auf ihren Klassenwert und einer eigenen Feld-Map repräsentiert.
+>
+> Bei einer Variablendeklaration ohne Initialisierung erzeugt `defaultFor()` für einen Klassentyp eine neue Instanz und initialisiert ihre Felder mit den jeweiligen Defaultwerten. Die Form `(object ...)` erzeugt zunächst ebenfalls eine solche Instanz und überschreibt anschließend die angegebenen Felder mit den ausgewerteten Initialisierungsausdrücken.
+>
+> Beim Memberzugriff wird zuerst der Receiver ausgewertet. Ein Feldzugriff liest den Wert aus der Feld-Map der Instanz. Ein Methodenzugriff erzeugt dagegen eine **gebundene Methode**: Ein zusätzliches Environment bindet `this` an die Instanz und wird zum Closure-Environment eines neuen `FunVal`. Dadurch kann die vorhandene Funktionsausführung auch Methoden ausführen.
+>
+> Da Instanzen veränderliche Feld-Maps besitzen, müssen Übergaben, Initialisierungen, Rückgaben und Zuweisungen entsprechend der festgelegten Call-by-Value-Semantik kopiert werden.
+>
+> </details>
+
+##### Definition von Klassen
+
+``` clojure
+(defc Point                             ;; ClassDecl("Point", [x], [m])
+    (def x : int)                       ;; VarDecl("x", "int")
+    (defn m () : int (return 11)))      ;; FunDecl("m", "int", (), BlockStmt(ReturnStmt(IntLiteral(11))))
+
+(def p : Point)                         ;; VarDecl("p", ClassType("Point"))
+
+(. p x)                                 ;; MemberAccessExpr(VarExpr("p"), "x")
+((. p m))                               ;; CallExpr( MemberAccessExpr(VarExpr("p"), "m"), () )
+```
+
+Zur Laufzeit müssen wir die `ClassDecl` im AST in einen Laufzeitwert übersetzen und unter dem Namen der Klasse im aktuellen Environment eintragen. Das Vorgehen ist analog zur `FunDecl`, die im Interpreter für L-Fun in ein `FunVal` übersetzt wurde.
+
+Der Name einer Klasse kann uns dann an unterschiedlichen Stellen über den `ClassType` wieder begegnen. Wir dürfen hier nicht einfach mit dem Namen auflösen, da Klassen in Lispy auch in verschachtelten Scopes angelegt werden dürfen oder sogar in einer Funktion. Der Nameresolver hat das aber bereits für uns aufgelöst und zu jedem `ClassType`-Knoten im AST den zugehörigen Deklarations-Knoten im AST gefunden und samt der Suchtiefe im Sidetable `typeDecls` eingetragen. Der Typechecker hatte geprüft, dass dieser lexikalisch aufgelöste Deklarations-Knoten tatsächlich eine `ClassDecl` ist und dass wir diesen Typ korrekt verwenden.
+
+Für Instanzen wie das Objekt `p` brauchen wir aber zur Laufzeit ebenfalls eine geeignete Repräsentation.
+
+##### Modellierung von Klassen und Objekten zur Laufzeit
+
+``` java
+public interface ClassValue extends Value {
+    Map<String, Type> fields();
+    Map<String, Callable> methods();
+}
+
+
+public record ClassVal(Map<String, Type> fields, Map<String, Callable> methods)
+    implements ClassValue {}
+```
+
+Die `ClassDecl` ist ein `ClassDecl(String, [VarDecl], [FunDecl])` im AST - wir haben in L-Class neben dem Klassennamen auch noch je eine Liste mit Feldern und Methoden. (In L-Inherit wird dann noch eine Elternklasse dazu kommen.)
+
+Den Klassennamen brauchen wir zur Laufzeit nicht mehr, und die Listen (Felder/Methoden) sind im Interpreter als Map deutlich praktischer, da wir hier einfach mit dem Membernamen zugreifen können. Wir hatten bereits geprüft, dass es keine doppelten Namen gab.
+
+Für die Felder brauchen wir bei der Objekterzeugung nur den Typ der Felder (für die Defaultwerte), weshalb wir in der Feld-Map nur die Feldtypen festhalten und nicht die komplette `VarDecl` aus der `ClassDecl`. Die Methoden-Map enthält dagegen mit `Callable` bereits ausführbare Werte.
+
+Das `ClassVal` repräsentiert im Interpreter eine Klassendefinition und wird unter dem Namen der Klasse im aktuellen Environment abgelegt.
+
+> [!TIP]
+>
+> ###### Beispiel: Klassendefinition
+>
+> ``` clojure
+> (defc Point                             ;; ClassDecl("Point", [x], [m])
+>     (def x : int)                       ;; VarDecl("x", "int")
+>     (defn m () : int (return 11)))      ;; FunDecl("m", "int", (), BlockStmt(ReturnStmt(IntLiteral(11))))
+> ```
+>
+> Hier würde ein `ClassVal` mit einer Map `fields` und dem Eintrag `"x"` sowie einer Map `methods` mit dem Eintrag `"m"` erzeugt und unter dem Namen `"Point"` im aktuellen Environment definiert.
+
+Als Vorbereitung für L-Self gibt es ein gemeinsames Interface für Klassen zur Laufzeit: `ClassValue`.
+
+``` java
+public interface InstanceValue extends Value {
+    ClassValue klass();
+    Map<String, Value> fields();
+}
+
+
+public record InstanceVal(ClassValue klass, Map<String, Value> fields)
+    implements InstanceValue {}
+```
+
+Für eine Instanz brauchen wir einen Verweis auf den Wert der Klasse in der Laufzeit (also das `ClassValue`) und eine Map mit allen Feldern. Jede Instanz soll ja ihre eigenen Werte halten und bei einer Zuweisung o.ä. nicht andere Objekte der gleichen Klasse mit beeinflussen. Die Methoden allerdings brauchen wir nicht in die Instanz kopieren, diese sind ja nicht Objekt-spezifisch.
+
+Das `InstanceVal` repräsentiert im Interpreter ein Objekt (eine Instanz einer Klasse).
+
+> [!TIP]
+>
+> ###### Beispiel: Anlegen eines Objekts
+>
+> Bei `(def p : Point)` würde im aktuellen Environment ein `InstanceVal` unter dem Namen `p` gespeichert. Das `InstanceVal` hätte dabei eine Referenz auf das `ClassVal` für `Point` sowie eine Map `fields` mit dem Eintrag `"x"` (Feld). Das Feld wird beim Erzeugen mit seinem für den Typ vorgesehenen Defaultwert initialisiert. Die Methoden können über den Verweis auf das `ClassVal` dort abgegriffen werden.
+
+Als Vorbereitung für L-Self gibt es ein gemeinsames Interface für Objekte zur Laufzeit: `InstanceValue`.
+
+> [!TIP]
+>
+> Der Code im Interpreter wird deutlich lesbarer, wenn man den beiden neuen Record-Klassen noch jeweils einen Convenience-Konstruktor mitgibt:
+>
+> ``` java
+>     // record ClassVal
+>     public ClassVal() { this(new HashMap<>(), new HashMap<>()); }
+>
+>     // record InstanceVal
+>     public InstanceVal(ClassValue klass) { this(klass, new HashMap<>()); }
+> ```
+
+##### Interpretieren der Klassendefinition
+
+``` java
+    // InterpreterLclass, exec(stmt)
+    case ClassDecl cls -> {
+        ClassValue klass = makeClassVal(cls, new ClassVal());
+        env.define(cls.name(), klass);
+        sema.classValues.put(cls, klass);
+    }
+```
+
+Beim Interpretieren einer `ClassDecl` im AST muss der Interpreter ein `ClassVal` anlegen und unter dem Namen der Klasse im aktuellen Environment speichern.
+
+Zusätzlich halten wir die Beziehung zwischen dem `ClassVal` und der `ClassDecl` im Sidetable fest - es gibt eine Stelle im Interpreter L-Inherit, wo wir exakt diese Information brauchen.
+
+``` java
+protected ClassValue makeClassVal(ClassDecl cls, ClassValue klass) {
+    for (var fd : cls.fields()) klass.fields().put(fd.name(), fd.type());
+    for (var md : cls.methods()) {
+        FunVal methodFn = new FunVal(md.params(), md.body(), env);
+        klass.methods().put(md.name(), methodFn);
+    }
+    return klass;
+}
+```
+
+Das Erzeugen eines `ClassVal` ist relativ einfach:
+
+1.  Wir bauen aus der Liste der Felder in der `ClassDecl` eine Map, wo wir für jeden Feldnamen den zugehörigen Typ speichern.
+2.  Die Methoden in der `ClassDecl` werden ebenfalls in eine Map im `ClassValue` überführt. Dabei legen wir aber neue `FunVal` an und übernehmen sowohl die Parameterlisten als auch den Methodenkörper. Außerdem "fangen" wir das aktuelle Environment (jenes, wo wir gerade die Klasse definieren) und geben es den neuen `FunVal` als Closure-Environment mit. Dies ist wichtig für die spätere Namensauflösung beim Ausführen der Methoden.
+
+##### Anlegen neuer Objekte
+
+Neue Objekte werden in Lispy durch eine entsprechende Variablendeklaration oder die `(object ...)`-Form erzeugt:
+
+``` clojure
+(def p : Point)         ;; new Point with defaults
+
+(object Point (x 7))    ;; new Point with init expressions
+```
+
+``` java
+@Override
+protected Value defaultFor(Type type) {
+    if (type instanceof ClassType ct) {
+        var res = sema.typeDecls.get(ct);
+        ClassValue klass = sema.classValues.get((ClassDecl) res.decl());
+        return createInstance(klass);
+    }
+    return super.defaultFor(type);
+}
+protected InstanceValue createInstance(ClassValue klass) {
+    return initFields(new InstanceVal(klass));
+}
+protected InstanceValue initFields(InstanceValue instance) {
+    var classFields = instance.klass().fields();
+    for (var fieldName : classFields.keySet())
+        instance.fields().put(fieldName, defaultFor(classFields.get(fieldName)));
+    return instance;
+}
+```
+
+Bei der Variablendeklarierung `(def p : Point)` laufen wir durch die `VarDecl`-Auswertung (aus L-Var): Da kein Initialisierungsausdruck vorhanden ist, wird `defaultFor()` für den Typ von `p`, also `ClassType("Point")`, aufgerufen. Dabei wird ein `InstanceVal` erzeugt, und die Map für die Felder wird mit den Feldnamen und dem jeweiligen Defaultwert pro Feldtyp gefüllt. Dieses `InstanceVal` wird dann unter dem Namen `p` im Environment abgelegt.
+
+Hier kommen uns die Sidetables `typeDecls` und `classValues` zugute: In `typeDecls` haben wir für im Nameresolver für den AST-Knoten `ClassType("Point")` das zugehörige Deklarationsstatement sowie die Suchtiefe abgelegt. Mit der Suchtiefe könnten wir jetzt auf das `ClassVal` im richtigen Environment zugreifen. Aber wir haben die Beziehung zwischen `ClassDecl` und `ClassVal` im Sidetable `classValues` hinterlegt und können darüber direkt auf das `ClassVal` zugreifen.
+
+> [!TIP]
+>
+> Die Maps in Records sind veränderlich: `record` macht hier **nicht** die enthaltenen `HashMaps` unveränderlich, man kann dem Objekt nur keine neue `HashMap` zuweisen. Das ist für `initFields()` gewollt und ausgenutzt.
+
+> [!TIP]
+>
+> An sich könnte `classValues` sehr gut einfach nur ein Feld im Interpreter sein. Später in L-Self werden wir aber native Klassen über das Prelude in der `SemaInfo` dort einschleusen, deshalb liegt diese Map als Sidetable im `SemaInfo`.
+
+> [!CAUTION]
+>
+> Prinzipiell dürfen in Lispy Klassen in Funktionen definiert werden. D.h. so etwas wie
+>
+> ``` clojure
+> (defn make ((captured:int)) : (() -> int)
+>   (defc C
+>     (defn m () : int
+>       (return captured)))
+>
+>   (defn createAndRead () : int
+>     (def obj : C)
+>     (return ((. obj m))))
+>
+>   (return createAndRead))
+>
+> (def first  : (() -> int) (make 7))
+> (def second : (() -> int) (make 42))
+>
+> (first)    ;; erwartet: 7; mit classValues: 42
+> (second)   ;; erwartet: 42
+> ```
+>
+> wäre gültiges Lispy.
+>
+> Der Nameresolver löst für `(def x : C)` die Tiefe und die `ClassDecl` für `C` korrekt auf. Im Interpreter wird die `ClassDecl` aber erst beim Aufruf von `make()` verarbeitet und das `ClassVal` angelegt, d.h. die Methode `m()` fängt das Environment beim Aufruf. Beim nächsten Aufruf passiert das noch einmal, d.h. ein neues `ClassVal` mit dem dann korrekten Environment wird angelegt, und der Eintrag im Sidetable `classValues` wird überschrieben - der `ClassDecl`-Knoten im AST ist ja bei jedem Aufruf derselbe! Wenn wir dann die gebundenen Methoden in unterschiedlicher Reihenfolge aufrufen, nutzen wir nicht immer die korrekten Environments ...
+>
+> Im Beispiel hält `first` das Environment des ersten `make`-Aufrufs fest. Nach `(make 42)` enthält `classValues.get()` für den `ClassDecl`-Knoten von `C` aber den `ClassVal` des **zweiten** Aufrufs. Wenn `first` später `(def obj : C)` ausführt, nimmt unser `defaultFor()` diesen zweiten Klassenwert; dessen `m` hat `captured = 42` eingefangen.
+>
+> Ein `ClassDecl`-Knoten beschreibt eine Klassendeklaration im Programmtext. Steht er in einer Funktion, kann derselbe Knoten bei mehreren Funktionsaufrufen mehrfach ausgeführt werden. Dabei entstehen verschiedene `ClassVal`-Werte: Unsere Methoden fangen jeweils das Environment des betreffenden Aufrufs ein. Der Sidetable `classValues` kann davon nur einen Wert speichern; jeder weitere Aufruf überschreibt den vorherigen Eintrag. Darum dürfen wir aus einer Deklaration allein nicht auf den zugehörigen Laufzeitwert schließen. Bei einem `ClassType` verwenden wir die lexikalisch ermittelte Tiefe und das aktuelle Environment. Bei einem Methodenaufruf verwenden wir dagegen die Klassenhierarchie der konkreten Receiver-Instanz.
+>
+> Eine AST-Deklaration, mehrere Ausführungen: `ClassDecl` identifiziert den Quelltext, nicht einen eindeutigen Laufzeitwert. Der passende `ClassVal` kommt beim Typzugriff aus dem Environment und beim Dispatch aus der Instanz.
+>
+> Ein Fix dafür ist nicht trivial und bleibt der fortgeschrittenen Leserin überlassen.
+
+> [!IMPORTANT]
+>
+> ###### Designentscheidung: Automatischer parameterloser Defaultkonstruktor
+>
+> In C++ und anderen Sprachen stellt der Compiler bzw. das Laufzeitsystem automatisch einen parameterlosen Defaultkonstruktor bereit, sofern man nicht selbst für die Klasse einen solchen definiert.
+>
+> Wir haben für Lispy keine User-definierten Konstruktoren vorgesehen. Durch das Anlegen von Defaultwerten und die Ergänzung von `defaultFor()` für Klassentypen haben wir tatsächlich einen parameterlosen Defaultkonstruktor realisiert, den unser Laufzeitsystem (Interpreter) für alle User-definierten Klassen automatisch aufruft bei der Objekterzeugung.
+
+> [!IMPORTANT]
+>
+> ###### Designentscheidung: Felder nicht vom selben Klassentyp
+>
+> Wir initialisieren die Felder der Reihe nach mit dem für ihren Typ definierten Defaultwert. Bei Klassen könnten wir hier in eine Endlosschleife geraten:
+>
+> ``` clojure
+> (defc Point
+>     (def x : Point))
+>
+> (def p : Point)
+> ```
+>
+> Dieses einfache Beispiel zeigt deutlich die Problematik: Beim Verarbeiten von `(def p : Point)` wird `defaultFor(ClassType("Point"))` aufgerufen. Das erzeugt ein neues `InstanceVal` und versucht dann, die Felder zu initialisieren. Für das Feld `x` wird der Defaultwert über `defaultFor(field.type())` geholt - da `x` vom Typ `Point` ist, würde hier wieder `defaultFor(ClassType("Point"))` aufgerufen ...
+>
+> Deshalb wurde in Lispy ausdrücklich formuliert (und geprüft), dass Felder **nicht** den Typ der Klasse, in der sie definiert sind, haben können.
+>
+> **Hinweis**: Damit haben wir nur unmittelbare Rekursion abgedeckt! Eine Rekursion über gegenseitige Referenz wie in
+>
+> ``` clojure
+> (defc A
+>     (def x : B))
+>
+> (defc B
+>     (def x : A))
+> ```
+>
+> ist mit diesem Beispiel aber nicht abgedeckt.
+>
+> Da wir in Lispy aber für Klassen weder Forwärtsdeklaration noch Hoisting einbauen, kann dieser Fall in der Praxis nicht vorkommen: Wenn die Definition von Klasse `A` verarbeitet/geprüft wird, ist `B` noch nicht bekannt, d.h. das Feld `(def x : B)` in `A` wirft einen Fehler bereits im Nameresolver: Dort werden die Typnamen lexikalisch aufgelöst, und `B` würde noch nicht existieren ...
+
+``` java
+    // InterpreterLclass, eval(expr)
+    case ObjExpr(var klass, var fields) -> {
+        InstanceValue instance = (InstanceValue) defaultFor(klass);
+        for (FieldInit f : fields) instance.fields().put(f.fieldName(), copyValue(eval(f.value())));
+        yield instance;
+    }
+```
+
+Für die `(object ...)`-Form ist der Ablauf relativ ähnlich: Hier rufen wir `defaultFor()` einfach manuell für den Klassentyp auf, um ein vorbelegtes `InstanceVal` zu bekommen. Danach gehen wir die Initialisierungsausdrücke der Reihe nach durch, werten den jeweiligen Init-Ausdruck aus und setzen eine Kopie des Wertes in die Map vom `InstanceVal`. Hier sind wir auf Java-Ebene, da dürfen wir Zuweisen und Werte ändern, auch wenn Lispy das selbst nicht kann.
+
+> [!IMPORTANT]
+>
+> ###### Designentscheidung: Reihenfolge der Initialisierung und Seiteneffekte
+>
+> Wir werten die Init-Ausdrücke der `(object ...)`-Form **der Reihe nach aus**. Wenn in den Ausdrücken Nebeneffekte versteckt sind, wird dies für die User beobachtbar und wird möglicherweise als "Standard" betrachtet. Spätere Änderungen an der Reihenfolge könnten damit User-Code brechen - am besten fügt man eine "laute und deutliche" Notiz mit dazu.
+>
+> Dies gilt analog für die Reihenfolge der Feld-Initialisierung über `defaultFor()`.
+
+##### Zugriff auf Member
+
+Der Zugriff auf Member erfolgt prinzipiell über den Dot-Operator: `(. obj membername)`. Dabei muss `obj` zu einem passenden `InstanceVal` evaluieren. Innerhalb von Methoden kann für den Zugriff auf Felder und Methoden der eigenen Klasse auch die Form `(. this membername)` eingesetzt werden.
+
+Es gibt verschiedene Einsatzstellen für eine solche `MemberAccessExpr`:
+
+1.  **Lesender Zugriff auf Felder** in einer Expression wie `(+ (. obj fieldname) ...)`. Hier hat man im AST für `(. obj fieldname)` einen Knoten `MemberAccessExpr(VarExpr("obj"), fieldname)`.
+2.  **Methodenzugriff**: `(. obj methodname)` - im AST als `MemberAccessExpr(VarExpr("obj"), methodname)`.
+3.  **Methodenaufruf**: `((. obj methodname) ...)` - im AST als `CallExpr(MemberAccessExpr(VarExpr("obj"), methodname), ...)`. Letztlich ist das nur ein Methodenzugriff verpackt in einer `CallExpr`.
+4.  **Schreibender Zugriff auf Felder**: `obj.x = 7;`, also `AssignStmt(MemberAccessExpr(VarExpr("obj"), "x"), IntLiteral(7))`.
+
+Für ein `(. this membername)` hätten wir entsprechend `MemberAccessExpr(ThisExpr(), membername)`.
+
+``` java
+    // InterpreterLclass, eval(expr)
+    case ThisExpr e -> {
+        int depth = sema.thisDecls.get(e).depth();
+        yield env.get("this", depth);
+    }
+
+    case MemberAccessExpr mae -> {
+        InstanceValue instance = (InstanceValue) eval(mae.receiver());
+        yield switch (sema.memberDecls.get(mae)) {
+            case VarDecl _ -> instance.fields().get(mae.memberName()); // obj.x
+            case FunDecl _ -> createBoundMethod(instance, mae.memberName(),
+                                                sema.staticTargets.get(mae)); // obj.m()
+            default -> throw new RuntimeException("(internal) unresolved member");
+        };
+    }
+```
+
+Der Typechecker hatte für jede `MemberAccessExpr` geprüft, ob das bezeichnete Feld oder die Methode in der Klasse tatsächlich vorhanden ist und hatte im Sidetable `memberDecls` zu jedem `MemberAccessExpr`-Knoten den Deklarationsknoten im AST zu dem Feld bzw. der Methode gespeichert, also eine `VarDecl` bei Feldern bzw. eine `FunDecl` bei Methoden.
+
+Dies machen wir uns hier zunutze: Wir fragen diese Information ab. Zusätzlich evaluieren wir den Receiver der `MemberAccessExpr`, also den `obj`- oder `this`-Teil und sollten ein `InstanceVal` bekommen. Das haben wir bereits im Typechecker geprüft. (In L-Class wird es tatsächlich immer ein `InstanceVal` sein, in den folgenden Sprachstufen kommen hier noch andere Instanzvalue-Typen hinzu, deshalb verwenden wir hier das gemeinsame Interface `InstanceValue` - bitte nicht verwechseln.)
+
+Wenn unser Member ein Feld ist, rufen wir in der Instanz den dort unter dem Membernamen gespeicherten Wert direkt ab und liefern diesen zurück.
+
+Wenn unser Member eine Methode ist, erzeugen wir eine gebundene Methode (s.u.) und liefern diese zurück. Wenn die `MemberAccessExpr` in einem Call-Kontext steckt, würde diese dann im nächsten Schritt durch den Interpreter wie eine normale Funktion ausgeführt.
+
+Wenn der Receiver der `MemberAccessExpr` ein `this` ist, führt uns `eval(mae.receiver())` direkt zum `case ThisExpr`. Dort rufen wir die im Nameresolver gefundene Suchtiefe in den Scope ab, gehen in das entsprechende Environment und holen den unter `"this"` gespeicherten Wert.
+
+> [!TIP]
+>
+> ###### Schreiben in Felder
+>
+> Für das **Schreiben in Felder** reicht der gezeigte Mechanismus nicht. In Mini-C++ würde dies beispielsweise so aussehen: `obj.x = 7;`, also würde im AST ein Knoten `AssignStmt(MemberAccessExpr(VarExpr("obj"), "x"), IntLiteral(7))` zu finden sein.
+>
+> In L-Var wurde für Mini-C++ ein `AssignStmt` eingeführt, welches auf der linken Seite eine `VarExpr` hatte. In L-Class muss man in `exec(stmt)` einen weiteren `case` für `AssignStmt` ergänzen, wo man eine `MemberAccessExpr(Expr receiver, String memberName)` auf der linken Seite erlaubt...
+>
+> Wie schon in L-Var wertet man zunächst die rechte Seite der Zuweisung zu einem Wert aus. Dann evaluiert man den Receiver der `MemberAccessExpr` und hat damit Zugriff auf das zugehörige `InstanceVal`, welches in den Environments gespeichert ist. Dann kann man auf diesem `InstanceVal` das in der `MemberAccessExpr` bezeichnete Feld `memberName` mit dem zuvor berechneten Wert aktualisieren. Der Wert landet also **nicht** in den Environments, sondern im durch die `MemberAccessExpr` bezeichneten `InstanceVal` (welches selbst als Wert in einem Environment gespeichert ist).
+
+##### Aufruf von Methoden: Gebundene Methoden und "self"
+
+Bei `eval(expr)` wurde für `MemberAccessExpr` der Receiver ausgewertet und das dadurch bezeichnete `InstanceVal` aus den Environments geholt. Wenn das dort gefundene Member ein `VarDecl` ist, dann haben wir ein Feld vorliegen (der Fall war oben bereits abschließend modelliert). Wenn das im `InstanceVal` gefundene Member ein `FunDecl` ist, dann haben wir eine Methode. Oben wurde in diesem Fall zurückgeliefert:
+
+``` java
+    // InterpreterLclass, eval(expr): case MemberAccessExpr mae
+    case FunDecl _ -> createBoundMethod(instance, mae.memberName(), sema.staticTargets.get(mae)); // obj.m()
+```
+
+Dies müssen wir noch genauer anschauen.
+
+``` java
+protected Callable createBoundMethod(InstanceValue self, String name, ClassDecl staticTarget) {
+    Callable method = lookupMethod(self, name, staticTarget);
+    if (method instanceof FunVal(var params, var body, var closureEnv)) {
+        Env methodEnv = new Env(closureEnv);
+        methodEnv.define("this", self);
+        return new FunVal(params, body, methodEnv);
+    }
+    throw new RuntimeException("(internal) unsupported method type");
+}
+
+protected Callable lookupMethod(InstanceValue receiver, String name, ClassDecl staticTarget) {
+    return receiver.klass().methods().get(name);
+}
+```
+
+Eine Methode wird in L-Class wie eine normale Funktion innerhalb einer Klasse behandelt, wir verwenden sogar die `FunDecl` dafür im AST. Im Unterschied zu normalen Funktionen muss eine Methode aber Zugriff auf die Felder eines Objekts (und ggf. andere Methode der Klasse haben).
+
+Im Interpreter hat jedes `FunVal` das zum Definitionszeitpunkt aktuelle Environment "gefangen" als "Closure-Env". Beim Binden einer Methode an ein Objekt legen wir ein neues Kind-Environment des Closure-Env an. Darin wird der Name "this" an das Instanzvalue (also unser Objekt) gebunden. Dann erzeugen wir eine neue Funktion mit der Parameterliste und dem Methodenkörper, nutzen jetzt als Closure-Env aber das eben erzeugte `this`-Environment. Diese neue Funktion geben wir zurück.
+
+Sie kann beispielsweise mit der in L-Fun implementierten Toolchain ausgeführt werden: Dazu wird unter dem Closure-Environment ein neues Environment für die Parameter angelegt, darunter eines für den Funktionskörper, und darin werden die Statements des Körpers ausgeführt. Wenn dort ein Zugriff auf `this` stattfindet, greifen wir automatisch in das `this`-Environment und können so auf die Felder des Objekts und andere Methoden der Klasse zugreifen. Die passende Suchtiefe hatten wir im Nameresolver über eine ähnliche Konstruktion berechnet, d.h. die Strukturen von Nameresolver und Interpreter müssen immer gemeinsam betrachtet werden.
+
+> [!TIP]
+>
+> Das `staticTarget` ist hier ein Vorgriff auf L-Inherit. In L-Class ist der Wert erst einmal immer `null`.
+
+> [!IMPORTANT]
+>
+> ###### Keine Kopie der gebundenen Methode
+>
+> `createBoundMethod()` bindet `this` an die ausgewertete Instanz. Eine **zusätzliche Kopie beim Binden** würde die **Methode vom ursprünglichen Objekt lösen**.
+
+> [!TIP]
+>
+> ###### Beispiel zu gebundenen Methoden
+>
+> ``` clojure
+> (defc Point
+>     (def x : int)
+>     (defn f () : int (return (. this x))))
+>
+> (def p : Point (object Point (x 7)))
+> (def foo : (() -> int) (. p f))
+>
+> (def q : Point (object Point (x 42)))
+> (def bar : (() -> int) (. q f))
+>
+> ;; (foo) == ((. p f)), (bar) == ((. q f))
+> (+ (foo) (bar))
+> ```
+>
+>                        +-----------------------------------------+
+>                        | Global Environment                      |
+>                        | Point -> ClassVal {x} {f}               |
+>                        | p     -> InstanceVal P  {x = 7}         |
+>                        | q     -> InstanceVal Q  {x = 42}        |
+>                        | foo   -> gebundene Methode (f, P)       |
+>                        | bar   -> gebundene Methode (f, Q)       |
+>                        +-----------------------------------------+
+>                               ^                            ^
+>                               |                            |
+>                 Closure-Env der Methode f        Closure-Env der Methode f
+>                               |                            |
+>                    +---------------------+      +---------------------+
+>                    | foo: This-Scope     |      | bar: This-Scope     |
+>                    | this -> P           |      | this -> Q           |
+>                    +---------------------+      +---------------------+
+>                               ^                            ^
+>                               |                            |
+>                    +---------------------+      +---------------------+
+>                    | Aufruf von (foo)    |      | Aufruf von (bar)    |
+>                    | Param Scope         |      | Param Scope         |
+>                    | (keine Parameter)   |      | (keine Parameter)   |
+>                    +---------------------+      +---------------------+
+>                               ^                            ^
+>                               |                            |
+>                    +---------------------+      +---------------------+
+>                    | Body Scope von f    |      | Body Scope von f    |
+>                    | (. this x) -> 7     |      | (. this x) -> 42    |
+>                    +---------------------+      +---------------------+
+>
+>                                   (+ 7 42) -> 49
+>
+> Die Klasse `Point` hat das Feld `x` und die Methode `f()`.
+>
+> Bei der Erzeugung von `p` wird die Feldliste kopiert und in `p` das `x` mit dem Wert `7` initialisiert. Analog für `q`, hier bekommt das lokale `x` den Wert `42`.
+>
+> Die Objekte brauchen aber keine Kopie der Methoden! Es reicht, wenn sie ihre Klasse kennen. Für den Methodenzugriff `(. p f)` schaut man in der Klasse von `p`, also `Point`, nach und sucht dort nach der Methode `f()`. Wir kennen seit L-Fun die Interpretation von Funktionen - und Methoden sind zunächst nichts anderes als einfache Funktionen. D.h. wir können die gefundene Methode dann im Wesentlichen so interpretieren, wie wir es in L-Fun gewohnt sind.
+>
+> Damit dabei aber der Zugriff auf `this` im Methodenkörper klappt, müssen wir zur Laufzeit wissen, was `this` bedeutet: Es bezieht sich ja auf unser Objekt `p` bei `(. p f)` bzw. auf das Objekt `q` bei `(. q f)` ...
+>
+> Dazu wird nach dem Finden der Methode in der Klasse `Point` ein Kind-Scope von ihrem Closure-Scope angelegt. Darin wird der Name `this` an das jeweilige aufrufende Objekt gebunden. Diesen Kind-Scope nutzt man nun, um eine **neue** Funktion zu definieren: Parameterliste und Liste der Statements im Body werden übernommen, als Closure-Scope wird der Kind-Scope mit dem `this` benutzt. Diese Funktion liefert man zurück und lässt dann die Maschinerie aus L-Fun ihren Job tun.
+>
+> `(. p f)` erzeugt also eine Funktion, deren Closure-Scope ein `this` enthält, welches auf `p` gebunden ist. Analog ist `(. q f)` eine **andere** Funktion, deren Closure-Scope ein `this` enthält, welches auf `q` gebunden ist. Beide Funktionen nennen wir deshalb "gebundene Methoden", und sie haben die gleiche Parameter- und Statement-Listen der ursprünglichen Methode (als Kopie).
+>
+> Wenn bei der Ausführung der gebundenen Methoden als normale Funktion das `(. this x)` auftaucht, wird zunächst lokal im Body-Scope, dann im Parameter-Scope und schließlich im neuen Scope darüber (dem `this`-Scope) nach `this` gesucht und dort gefunden. Damit hat man das jeweilige aufrufende Objekt, und kann dort in diesem Objekt das Feld `x` nachschlagen.
+>
+> Damit kann man die gebundenen Methoden nahezu beliebig in Lispy herumreichen und zu einer späteren Zeit aufrufen. (**In C++ geht das leider nicht.**) Beispielsweise wurden oben zwei Variablen `foo` und `bar` definiert und als Werte wurden die gebundenen Methoden zugewiesen. Damit kann man beide Variablen aufrufen und hat in der Wirkung bei `(foo)` den Methodenzugriff `(. p f)` und bei `(bar)` den Methodenaufruf von `((. q f))`.
+
+> [!TIP]
+>
+> ###### "self" in Python
+>
+> Das ist sehr ähnlich zum Mechanismus mit "self" in Python!
+>
+> Zur Erinnerung: In Python haben alle Methoden als ersten Parameter immer eine Referenz auf das Objekt. In der Regel wird dieser Parameter `self` genannt (ist aber prinzipiell frei wählbar). Wenn man eine Methode auf einem Objekt aufruft, gibt man diesen Parameter als User nicht mit - der Interpreter holt die Methode als normalen Funktionswert aus der Klasse und interpretiert sie, indem er als zusätzlichen ersten Parameter das Objekt mit übergibt.
+>
+> Wir übergeben das Objekt nicht und ersparen uns damit die Verwirrung um diesen "virtuellen" ersten Parameter, den man als User nicht nutzen darf. Stattdessen erzeugen wir aus der Methode eine neue Funktion, indem wir unter das Closure-Environment der Methode ein neues Environment hängen und dort `this` an das Objekt binden. Dieses neue `this`-Environment wird als Closure-Environment für die aus der Methode erzeugte Funktion genutzt. Bei der Interpretation dieser neuen Funktion gehen dann alle Verweise auf `this` in das `this`-Environment und finden dort das gebundene Objekt - die Funktion greift über diesen Weg auf die Felder des Objekts zu ...
+
+##### Call-by-Value Semantik
+
+Wir haben für Lispy die Entscheidung getroffen, dass wir analog zu C++ eine Call-by-Value-Semantik haben. Das bedeutet, dass beim Übergeben und Zuweisen von Werten diese stets kopiert werden. Ebenso wird bei Rückgaben kopiert.
+
+Bisher hatten wir nur einfache eingebaute Werte wie `IntVal`, die durch die verwendeten Record-Klassen in Java von sich aus *immutable* sind. Jetzt hantieren wir aber mit Objekten, die über `InstanceVal` repräsentiert sind, und die eigene Felder über eine interne Map besitzen. Deshalb müssen wir noch einmal zurückgehen und in den Interpretern für L-Var, L-Fun und jetzt L-Class die Copy-Semantik mit einbauen.
+
+``` java
+// InterpreterLvar
+protected Value copyValue(Value value) {
+    return value; // primitive values are records, nothing to do here
+}
+```
+
+``` java
+    // InterpreterLvar, exec(stmt)
+    case VarDecl(var name, var type, var init) -> {
+        Value i = init.map(this::eval).map(this::copyValue).orElseGet(() -> defaultFor(type));
+        env.define(name, i);
+    }
+```
+
+``` java
+    // InterpreterLfun, eval(expr)
+    case CallExpr(var callee, var args) -> {
+        var fn = eval(callee);
+        List<Value> as = args.stream().map(this::eval).map(this::copyValue).toList();
+        yield switch (fn) {
+            case FunVal f -> apply(f, as);
+            case NativeFunVal nf -> copyValue(nf.apply(as));
+        default -> throw new RuntimeException("(internal) expected function");
+    };
+```
+
+``` java
+    // InterpreterLfun, apply(FunVal fn, List<Value> args)
+    // ...
+    try {
+        exec(fn.body());
+    } catch (ReturnSignal ret) {
+        return copyValue(ret.value());
+    } finally {
+        env = previous;
+    }
+    // ...
+```
+
+``` java
+// InterpreterLclass
+@Override
+protected Value copyValue(Value value) {
+    if (value instanceof InstanceVal(var klass, var fields))
+        return new InstanceVal(klass, copyFields(fields));
+    return super.copyValue(value);
+}
+
+protected Map<String, Value> copyFields(Map<String, Value> fields) {
+    var fieldCopy = new HashMap<>(fields);
+    fieldCopy.replaceAll((key, fieldValue) -> copyValue(fieldValue));
+    return fieldCopy;
+}
+```
+
+Kopien werden an jeder Wertgrenze erzeugt:
+
+-   Variableninitialisierung
+-   Argumentübergabe
+-   `(object ...)`
+-   Rückgabe
+
+Wenn in der Sprache eine echte Zuweisung existiert (wie beispielsweise in Mini-C++), muss das entsprechend dort auch nachgezogen werden: Zuweisungen an Variablen und Felder brauchen Kopien des Wertes der rechten Seite.
+
+> [!TIP]
+>
+> Mit einer Wertsemantik auch bei Rückgabe darf beispielsweise folgendes in Mini-C++ nicht passieren:
+>
+> ``` cpp
+> class Point {
+> public:
+>     int x;
+> };
+>
+> Point global;
+>
+> Point getPoint() {
+>     return global;
+> }
+>
+> getPoint().x = 9;  // global.x == 9 (!)
+> ```
+
+##### Wrap-up
+
+-   `ClassVal` hält **Feldtypen** und **Methoden**
+-   `InstanceVal` hält **Klassenverweis** und **eigene Feldwerte**
+
+<!-- -->
+
+-   `defaultFor(ClassType)` erzeugt eine Instanz mit typgerechten Feld-Defaultwerten
+-   `(object ...)` ersetzt ausgewählte Defaultwerte durch ausgewertete Initialisierungen
+
+<!-- -->
+
+-   Feldzugriffe lesen aus der Instanz
+-   Methodenzugriffe liefern ein gebundenes `FunVal`
+    -   Ein zusätzliches Closure-Environment bindet `this` an den Receiver
+
+<!-- -->
+
+-   Objektwerte benötigen an den Wertübergängen eine rekursive Kopie ihrer Felder
+
+> [!TIP]
+>
+> <details open>
+> <summary><strong>📖 Zum Nachlesen</strong></summary>
+>
+> In ([Nystrom 2021](#ref-Nystrom2021)) kann man in Kapitel 12 "Classes" nachlesen. Wir handhaben allerdings einige Stellen etwas anders als im Buch.
+>
+> </details>
+
+> [!NOTE]
+>
+> <details >
+> <summary><strong>✅ Lernziele</strong></summary>
+>
+> -   k2: Ich kann den Unterschied zwischen `ClassDecl`, `ClassVal` und `InstanceVal` erklären.
+> -   k2: Ich kann erklären, warum eine gebundene Methode ein zusätzliches Environment mit `this` benötigt.
+> -   k2: Ich kann beschreiben, wie `defaultFor()` und `(object ...)` Felder initialisieren.
+> -   k3: Ich kann für einen gegebenen Memberzugriff bestimmen, ob der Interpreter einen Feldwert oder eine gebundene Methode liefert.
+> -   k3: Ich kann für eine kleine Klasse die entstehenden Klassenwerte, Instanzen und Environment-Bindungen skizzieren.
+> -   k4: Ich kann anhand eines Programms prüfen, an welchen Wertübergängen eine fehlende Objektkopie beobachtbare Auswirkungen hat.
+>
+> </details>
+
+> [!IMPORTANT]
+>
+> <details open>
+> <summary><strong>🏅 Challenges</strong></summary>
+>
+> **Zwei Objekte, eine Klasse**
+>
+> ``` clojure
+> (defc Counter
+>     (def value : int)
+>     (defn get () : int
+>         (return (. this value))))
+>
+> (def a : Counter)
+> (def b : Counter)
+> ```
+>
+> Zeichnen Sie das aktuelle Environment sowie den `ClassVal` und die beiden `InstanceVal`-Werte. Markieren Sie, welche Daten `a` und `b` gemeinsam nutzen und welche nicht. Was müsste sich bei einer späteren Änderung von `a.value` ändern - und was ausdrücklich nicht?
+>
+> Warum werden die Methoden nicht in jede Instanz kopiert?
+>
+> **Was steckt in der gebundenen Methode?**
+>
+> Betrachten Sie nach der Definition von `Counter` und `a` (s.o.) den Ausdruck `(. a get)` - ohne die Methode aufzurufen.
+>
+> Skizzieren Sie die Kette der Environments, die im resultierenden `FunVal` steckt. Tragen Sie ein, wo der Klassenwert, `a` und `this` gebunden sind. Ergänzen Sie anschließend die beim Aufruf neu entstehenden Environments und zeigen Sie, wie `(. this value)` seine Instanz erreicht.
+>
+> Was ginge schief, wenn `createBoundMethod()` das ursprüngliche Closure-Environment unverändert zurückgäbe?
+>
+> **Eine fehlende Kopie aufspüren**
+>
+> Mini-C++ erlaubt Feldzuweisungen und zwei Variablen werden so angelegt:
+>
+> ``` clojure
+> Point a;
+> a.x = 7;
+> Point b = a;
+> b.x = 9;
+> ```
+>
+> Welche Werte sollten `a.x` und `b.x` nach der letzten Zeile gemäß der beabsichtigten Wertsemantik haben? Zeichnen Sie die Feld-Maps einmal mit und einmal ohne `copyValue()` bei der Initialisierung von `b`. Benennen Sie anschließend zwei weitere Stellen der Interpreter-Pipeline, an denen dieselbe Frage nach einer Kopie entsteht.
+>
+> Warum reicht `new HashMap<>(fields)` allein nicht aus, sobald ein Feld selbst wieder ein Objekt enthält?
+>
+> </details>
+
 <a id="id-0ee25f396ce63919373510c93deb2a71b0aaa103"></a>
 
 ### Sprache L-Inherit: Einfachvererbung und dynamischer Dispatch
@@ -10934,13 +12584,13 @@ Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
 **Exceptions:**
 
+-   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
 -   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
 -   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
--   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
--   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
--   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
 -   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
--   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
+-   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
+-   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
+-   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
 -   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> bce54c8 2026-12-29 lecture: fix blockstmt<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> dda368b 2026-12-31 lecture: add l-class (runtime) (#495)<br></sub></sup></p></blockquote>

@@ -33,6 +33,9 @@
     - [L-Fun: Benutzerdefinierte Funktionen](lecture/06-lfun/02-functions.md)
     - [L-Fun: Eingebaute Funktionen (builtins)](lecture/06-lfun/03-builtins.md)
   - **Sprache L-Class: Klassen (Felder, Methoden, Objekte)**
+    - [L-Class: Überblick, Syntax und AST](lecture/07-lclass/01-class.md)
+    - [L-Class: Semantische Analyse](lecture/07-lclass/02-semantics.md)
+    - [L-Class: Laufzeit](lecture/07-lclass/03-runtime.md)
   - **Sprache L-Inherit: Einfachvererbung und dynamischer Dispatch**
   - **Sprache L-Self: native Klassen (inkl. Vererbung)**
 - **Praktikum**
