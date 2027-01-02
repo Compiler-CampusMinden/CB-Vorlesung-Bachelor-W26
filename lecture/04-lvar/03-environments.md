@@ -233,7 +233,7 @@ Wir benötigen ein Start-Environment, welches wir über den Sidetable `semaInfo`
 ``` java
 public class SemaInfo {
     public Scope globalScope = new Scope();
-    public Map<Stmt, Scope> symbols = new IdentityHashMap<>();
+    public Map<Stmt, Scope> scopes = new IdentityHashMap<>();
     public Map<Expr, Resolution> decls = new IdentityHashMap<>();
 
     public Env globalEnv = new Env();  // NEU
@@ -508,4 +508,4 @@ Im Interpreter können wir diese Tiefeninformation aus dem Sidetable abrufen, un
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 4615dfd 2026-12-01 unify spelling: use Typechecker everywhere<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> cdec7c5 2027-01-02 lecture: use better name for collection of scopes<br></sub></sup></p></blockquote>

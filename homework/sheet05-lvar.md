@@ -39,7 +39,7 @@ public class NameResolverLvar {
     }
 
     protected void resolve(Stmt stmt) {
-        sema.symbols.put(stmt, scope);
+        sema.scopes.put(stmt, scope);
 
         switch (stmt) {
             case VarDecl(var name, var type, var init) -> {
@@ -242,4 +242,4 @@ Was passiert bei der Namensauflösung des `x` im Initialisierungsausdruck? Vergl
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 7929bef 2026-12-01 unify spelling: use Nameresolver everywhere<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> cdec7c5 2027-01-02 lecture: use better name for collection of scopes<br></sub></sup></p></blockquote>

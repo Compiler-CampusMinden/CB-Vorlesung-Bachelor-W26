@@ -5838,7 +5838,7 @@ Jeder Block (`BlockStmt`) öffnet einen neuen lokalen Scope, wobei der bisherige
 ``` java
 public class NameResolverLvar {
     public Scope scope = new Scope();  // current scope (initially global)
-    public Map<Stmt, Scope> symbols = new IdentityHashMap<>();
+    public Map<Stmt, Scope> scopes = new IdentityHashMap<>();
     public Map<Expr, Resolution> decls = new IdentityHashMap<>();
 
     public void resolve(List<Stmt> stmts) {
@@ -5864,9 +5864,9 @@ Beim Auflösen von Namen berechnen wir jeweils, wo wir diesen Namen in Bezug zum
 >
 > Wir können aber im AST in unterschiedlichen Scopes Referenzen auf dieselbe Variable haben bzw. sogar mit demselben Namen auf unterschiedliche Variablen in unterschiedlichen Scopes verweisen (*shadowing*). D.h. wir haben deshalb unterschiedliche `VarExpr`-Objekte im AST, die aber über die automatische `equals()`- und `hashCode()`-Implementierung für die Record-Klassen bei gleichem Variablennamen in einer normalen `HashMap` als gleich betrachtet würden. Damit wir die konkreten `VarExpr`-Objekte in der Map unterscheiden können (wir wollen ja zu jeder konkreten Verwendung einer Variablen die entsprechend dort gültige Suchtiefe speichern), nutzen wir als Implementierung eine `IdentityHashMap`, die auf die Objekt-ID schaut.
 >
-> Analog gilt für `Map<Stmt, Scope> symbols`: Wir wollen wirklich pro konkretem AST-Knoten (Identität) den Scope speichern, nicht pro semantisch gleichem Statement (Wertgleichheit). Das dürfte bei Statements zwar i.d.R. zusammenfallen, sicherheitshalber nutzen wir hier aber auch eine `IdentityHashMap` ...
+> Analog gilt für `Map<Stmt, Scope> scopes`: Wir wollen wirklich pro konkretem AST-Knoten (Identität) den Scope speichern, nicht pro semantisch gleichem Statement (Wertgleichheit). Das dürfte bei Statements zwar i.d.R. zusammenfallen, sicherheitshalber nutzen wir hier aber auch eine `IdentityHashMap` ...
 
-Wir bauen bei der Traversierung des AST die Symboltabellenstruktur auf. Jeder lokale Scope kennt seinen Elternscope, d.h. die Verzeigerung geht im Baum von unten nach oben. Sobald wir einen lokalen Scope nach oben verlassen, würden wir deshalb nicht mehr auf diesen Scope zugreifen können. Das ist im Nameresolver nicht weiter relevant, aber wir werden später noch weitere Passes über den AST aufbauen, die den Zugriff auf den korrekten Scope bzw. die in einem Scope geltende Symboltabelle benötigen. Damit wir dann die Symboltabellenstruktur nicht erneut aufbauen müssen, speichern wir für jedes Statement einfach den Scope (bzw. die Symboltabelle), die zu dem Zeitpunkt des Besuchs dieses Statements galt. Dafür nutzen wir das Feld `Map<Stmt, Scope> symbols`.
+Wir bauen bei der Traversierung des AST die Symboltabellenstruktur auf. Jeder lokale Scope kennt seinen Elternscope, d.h. die Verzeigerung geht im Baum von unten nach oben. Sobald wir einen lokalen Scope nach oben verlassen, würden wir deshalb nicht mehr auf diesen Scope zugreifen können. Das ist im Nameresolver nicht weiter relevant, aber wir werden später noch weitere Passes über den AST aufbauen, die den Zugriff auf den korrekten Scope bzw. die in einem Scope geltende Symboltabelle benötigen. Damit wir dann die Symboltabellenstruktur nicht erneut aufbauen müssen, speichern wir für jedes Statement einfach den Scope (bzw. die Symboltabelle), die zu dem Zeitpunkt des Besuchs dieses Statements galt. Dafür nutzen wir das Feld `Map<Stmt, Scope> scopes`.
 
 > [!TIP]
 >
@@ -5892,7 +5892,7 @@ Stmt = VarDecl(String, Type, Expr?) | BlockStmt([Stmt]) | ...
 
 ``` java
 protected void resolve(Stmt stmt) {
-    symbols.put(stmt, scope);
+    scopes.put(stmt, scope);
 
     switch (stmt) {
         case VarDecl(var name, var type, var init) -> {
@@ -5947,7 +5947,7 @@ Entsprechend legen wir einen neuen Scope an und nutzen als Elternscope den aktue
 
 Wir haben damit alle in L-Var bekannten AST-Knoten vom Typ `Stmt` besucht (`ExprStmt` sei noch hinzugefügt). Wenn wir hier über einen anderen `Stmt`-Knoten laufen würden, wäre das ein Fehler - das wäre ein unbehandeltes Statement aus einer späteren Sprachstufe!
 
-Der Nameresolver baut die Scope-Strukturen und damit die Symboltabellen während der AST-Traversierung auf und wieder ab. Wir werden später in L-If einen Typechecker hinzufügen, der als zweiter Pass nach dem Nameresolver noch einmal über den AST läuft und die Typen prüft. Hier brauchen wir für jedes Statement erneut den Scope bzw. die Symboltabelle, die für dieses Statement relevant ist. Damit wir die Symboltabellen dann nicht erneut aufbauen müssen, speichern wir einfach diese Information am Anfang von `resolve(stmt)` im Feld `symbols`.
+Der Nameresolver baut die Scope-Strukturen und damit die Symboltabellen während der AST-Traversierung auf und wieder ab. Wir werden später in L-If einen Typechecker hinzufügen, der als zweiter Pass nach dem Nameresolver noch einmal über den AST läuft und die Typen prüft. Hier brauchen wir für jedes Statement erneut den Scope bzw. die Symboltabelle, die für dieses Statement relevant ist. Damit wir die Symboltabellen dann nicht erneut aufbauen müssen, speichern wir einfach diese Information am Anfang von `resolve(stmt)` im Feld `scopes`.
 
 ##### Nameresolver - Traversierung für Expressions (Ausschnitt)
 
@@ -5998,7 +5998,7 @@ Wie bei `resolve(stmt)` haben wir damit alle in L-Var bekannten AST-Knoten vom T
 
 ##### Implementierungsdetail: Sammeln der Daten in einer Sidetable
 
-Wir haben im `NameResolverLvar` einige auf `public` gestellte Felder gesehen: `Scope scope`, `Map<Stmt, Scope> symbols` und `Map<Expr, Resolution> decls`. Hier werden bei der Traversierung des AST im Nameresolver Daten gesammelt, die in späteren AST-Passes (Typechecker, Interpreter) relevant sind.
+Wir haben im `NameResolverLvar` einige auf `public` gestellte Felder gesehen: `Scope scope`, `Map<Stmt, Scope> scopes` und `Map<Expr, Resolution> decls`. Hier werden bei der Traversierung des AST im Nameresolver Daten gesammelt, die in späteren AST-Passes (Typechecker, Interpreter) relevant sind.
 
 Wir werden in späteren Sprachstufen noch weitere Daten sammeln, beispielsweise Typ-Informationen oder Informationen für die statische Namensauflösung.
 
@@ -6011,7 +6011,7 @@ Wir definieren als Sidetable hier die Klasse `SemaInfo`:
 ``` java
 public class SemaInfo {
     public Scope globalScope = new Scope();
-    public Map<Stmt, Scope> symbols = new IdentityHashMap<>();
+    public Map<Stmt, Scope> scopes = new IdentityHashMap<>();
     public Map<Expr, Resolution> decls = new IdentityHashMap<>();
 }
 ```
@@ -6037,11 +6037,11 @@ public class NameResolverLvar {
 }
 ```
 
-Wir behalten das lokale Feld `scope` - das ist der aktuelle Scope beim Traversieren, das hat nichts mit dem Sidetable zu tun. Die anderen beiden Felder `symbols` und `depth` wandern in den Sidetable, den wir als neues Feld `SemaInfo sema` festhalten.
+Wir behalten das lokale Feld `scope` - das ist der aktuelle Scope beim Traversieren, das hat nichts mit dem Sidetable zu tun. Die anderen beiden Felder `scopes` und `depth` wandern in den Sidetable, den wir als neues Feld `SemaInfo sema` festhalten.
 
 Entsprechend sind im obigen Code in den `resolve()`-Methoden noch zwei weitere Änderungen notwendig:
 
-1.  In `resolve(Stmt stmt)` würden wir dann entsprechend `sema.symbols.put(stmt, scope);` ausführen (statt wie oben `symbols.put(stmt, scope);`).
+1.  In `resolve(Stmt stmt)` würden wir dann entsprechend `sema.scopes.put(stmt, scope);` ausführen (statt wie oben `scopes.put(stmt, scope);`).
 2.  Zusätzlich müssten wir in `resolve(Expr expr)` noch `sema.decls.put(e, res);` (statt `decls.put(e, res);` in `case VarExpr e`) benutzen.
 
 ##### Wrap-Up
@@ -6403,7 +6403,7 @@ Wir benötigen ein Start-Environment, welches wir über den Sidetable `semaInfo`
 ``` java
 public class SemaInfo {
     public Scope globalScope = new Scope();
-    public Map<Stmt, Scope> symbols = new IdentityHashMap<>();
+    public Map<Stmt, Scope> scopes = new IdentityHashMap<>();
     public Map<Expr, Resolution> decls = new IdentityHashMap<>();
 
     public Env globalEnv = new Env();  // NEU
@@ -6698,7 +6698,7 @@ Im Interpreter können wir diese Tiefeninformation aus dem Sidetable abrufen, un
 3.  **Nameresolver**:
     -   `Scope`: **statische** Sicht (Namen $\to$ Deklarationen = Symboltabelle)
     -   AST $\to$ `SemaInfo` (Sidetable), gefüllt mit:
-        -   `Map<Stmt, Scope> symbols`: Statement $\to$ Scope (Symboltabellen)
+        -   `Map<Stmt, Scope> scopes`: Statement $\to$ Scope (Symboltabellen)
         -   `Map<Expr, Resolution> decls`: `VarExpr` $\to$ Tiefeninformation
         -   `Scope globalScope`, `Env globalEnv`
     -   `resolve(expr)`, `resolve(stmt)` mit `switch`-Expressions und Pattern Matching
@@ -6786,7 +6786,7 @@ Das folgende Muster wird uns in L-If, L-Fun, L-Class usw. begleiten:
     -   AST + `SemaInfo` $\to$ Ausführung (`InterpreterLvar`)
 -   **Resolver** (`NameResolverLvar`):
     -   verwaltet Scopes (Symboltabellen) und prüft Namenssichtbarkeit
-    -   befüllt `SemaInfo.symbols` (Statements $\to$ `Scope`)
+    -   befüllt `SemaInfo.scopes` (Statements $\to$ `Scope`)
     -   berechnet `SemaInfo.decls` für alle `VarExpr` (lexikalische Tiefe)
 -   **Interpreter** (`InterpreterLvar`):
     -   führt Statements aus und evaluiert Expressions
@@ -7117,7 +7117,7 @@ Wir leiten den Nameresolver von der vorigen Sprachstufe L-Var ab und ergänzen d
 public class NameResolverLif extends NameResolverLvar {
     @Override
     protected void resolve(Stmt stmt) {
-        sema.symbols.put(stmt, scope);
+        sema.scopes.put(stmt, scope);
 
         switch (stmt) {
             case IfStmt(var cond, var thenbranch, var elsebranch) -> {
@@ -7698,7 +7698,7 @@ Wir speichern für jede Expression den berechneten Typ im Sidetable. Dazu müsse
 
 ``` java
 public class SemaInfo {
-    public Map<Stmt, Scope> symbols = new IdentityHashMap<>();
+    public Map<Stmt, Scope> scopes = new IdentityHashMap<>();
     public Map<Expr, Resolution> decls = new IdentityHashMap<>();
 
     public Map<Expr, Type> types = new IdentityHashMap<>(); // NEU
@@ -7714,7 +7714,7 @@ Nachfolgend ist `check(Stmt)` teilweise dargestellt. Aus Gründen der Übersicht
 
 ``` java
 protected void check(Stmt stmt) {
-    scope = sema.symbols.get(stmt);
+    scope = sema.scopes.get(stmt);
 
     switch (stmt) {
         case ExprStmt(var e) -> check(e);
@@ -8842,7 +8842,7 @@ Im Nameresolver berechnen wir für Namen bei der Auflösung die Tiefe in der Sco
 
 ``` java
 @Override protected void resolve(Stmt stmt) {
-    sema.symbols.put(stmt, scope);
+    sema.scopes.put(stmt, scope);
 
     switch (stmt) {
         case FunDecl(var name, var type, var params, var body) -> {
@@ -9501,7 +9501,7 @@ Das Prelude wird vor der Analyse beziehungsweise vor der Ausführung in die jewe
 ``` java
 public class SemaInfo {
     // === Side Table ===
-    public Map<Stmt, Scope> symbols = new IdentityHashMap<>();
+    public Map<Stmt, Scope> scopes = new IdentityHashMap<>();
     public Map<Expr, Resolution> decls = new IdentityHashMap<>();
     public Map<Expr, Type> types = new IdentityHashMap<>();
     public Scope globalScope = new Scope();
@@ -10339,21 +10339,26 @@ Der wichtigste neue Baustein im AST ist die `ClassDecl(String name, List<VarDecl
 
         // check for duplicate member names
         beginScope();
-        hoistFunctions(cls.methods(), scope); // bind method in dummy scope, avoid duplicates
-        cls.fields().forEach(this::resolve);  // bind field in dummy scope, avoid duplicates
+        hoistFunctions(cls.methods(), scope);
+        cls.fields().forEach(fd -> scope.bind(fd.name(), fd));
         endScope();
+
+        // resolve remaining field structure: names in ClassType
+        cls.fields().stream().map(VarDecl::type).forEach(this::resolve);
 
         // resolve remaining method structure: params and method body
         beginScope();
-        scope.bind("this", cls); // "this" in scope between enclosing and parameter scope
-        cls.methods().forEach(this::resolve);
+        scope.bind("this", cls); // "this" between enclosing and parameter scope
+        cls.methods().forEach(this::resolve); // no 'scope.bind(name, stmt)' here!
         endScope();
     }
 ```
 
 Wir binden zunächst den Deklarationsknoten im AST an den Klassennamen im aktuellen Scope. Damit kann dieser Klassenname sowohl für Felder als auch in den Methoden als Typ verwendet werden. Bei Feldern wollen wir dies eigentlich nicht - hier wird der Typchecker eine entsprechende Regel bekommen.
 
-Um die Eindeutigkeit der Membernamen zu prüfen, greifen wir zu einem Trick: Wir verwenden einen "Wegwerf"-Scope und "hoisten" die Methoden darin und lösen anschließend die Felder über die bereits existierende `VarDecl`-Behandlung auf. Dabei werden die Methodennamen und die Feldnamen im aktuellen (Wegwerf-) Scope gebunden. Da Member später nicht lexikalisch aufgelöst werden, sondern immer nur über ihre Klassenstruktur, können wir diesen Scope deshalb entfernen. Aber der Wegwerf-Scope hat seine Pflicht getan: Namen dürfen wie immer nur einmal gebunden werden, d.h. doppelte Namen würden automatisch zu einer Fehlermeldung und zum Abbruch führen. Und für die Felder haben wir über die `VarDecl` dann auch bereits die Typen aufgelöst.
+Um die Eindeutigkeit der Membernamen zu prüfen, greifen wir zu einem Trick: Wir verwenden einen "Wegwerf"-Scope und "hoisten" die Methoden und binden die Feldnamen. Dabei werden die Methodennamen und die Feldnamen im aktuellen (Wegwerf-) Scope gebunden. Da Member später nicht lexikalisch aufgelöst werden, sondern immer nur über ihre Klassenstruktur, können wir diesen Scope deshalb entfernen. Aber der Wegwerf-Scope hat seine Pflicht getan: Namen dürfen wie immer nur einmal gebunden werden, d.h. doppelte Namen würden automatisch zu einer Fehlermeldung und zum Abbruch führen.
+
+Für die Felder müssen wir nun nur noch die Typen auflösen - bei Klassentypen (sofern für ein Feld verwendet) muss der Name über die Scopes sichtbar sein.
 
 Für das Auflösen der Methodenkörper legen wir einen neuen Kind-Scope unter dem aktuellen Scope (in dem auch die Klasse definiert ist) an: Hier binden wir `this` an die Klasse. Dann lösen wir jede Methode wie eine `FunDecl` auf. Später im Interpreter werden wir ebenso vorgehen, d.h. die jetzt berechneten Suchtiefen (lexikalische Auflösung) passen dann ...
 
@@ -10365,19 +10370,19 @@ Für das Auflösen der Methodenkörper legen wir einen neuen Kind-Scope unter de
 >
 > Analog beim unqualifizierten Zugriff auf eine Methode `m()` in einem Methodenkörper: Diese taucht als `CallExpr(VarExpr("m"), ())` im AST auf. Sie wird ebenfalls beim Auflösen der Methodenkörper bei `super.resolve(e)` als unbekannter Name scheitern, da der Wegwerf-Scope mit der Bindung der Methodennamen bereits entfernt wurde.
 
-Da wir kein Hoisting und keine Vorwärtsdeklarationen für Klassen haben, können Lispy-Klassen nur jeweilse bereits vollständig definierte andere Klassen nutzen.
+Da wir kein Hoisting und keine Vorwärtsdeklarationen für Klassen haben, können Lispy-Klassen nur jeweils bereits vollständig definierte andere Klassen nutzen.
 
 > [!IMPORTANT]
 >
 > ###### Die Auflösung der Member einer Klasse erfolgt **nicht lexikalisch**!
 >
-> Wir haben den normalen lexikalischen Auflösemechanismus über die Scopes, quasi "nach oben" ("vertikal"). Das gilt für Variablennamen, Funktionsnamen, Klassennamen, ... Bei Klassen haben wir im Methodenkörper ebenfalls diesen "vertikalen" Auflösemechanismus über die Scopes.
+> Wir haben den normalen lexikalischen Auflösemechanismus über die Scopes, quasi "nach oben" über die Elternscopes ("vertikal"). Das gilt für Variablennamen, Funktionsnamen, Klassennamen, ... Bei Klassen haben wir im Methodenkörper ebenfalls diesen "vertikalen" Auflösemechanismus über die Scopes.
 >
-> Die Member lösen wir aber nicht in den Scopes auf, sondern nur in der Klasse. Sobald wir mit L-Inherit auch Vererbung kennen, müssen wir hier entlang der Vererbungskette auflösen. Dies ist ein zweiter Auflösestrang, der quasi "seitlich" ("horizontal") abläuft und nur die involvierten Klassen betrifft. Letztlich passiert das immer, wenn wir eine `MemberAccessExpr(Expr receiver, String memberName)` haben: Den Receiver lösen wir normal *vertikal* über die Scopes auf, das Member dann über die gefundene Klasse *seitlich*.
+> Die **Member** lösen wir aber nicht in den Scopes auf, sondern **nur in der Klasse**. Sobald wir mit L-Inherit auch Vererbung kennen, müssen wir hier entlang der Vererbungskette auflösen. Dies ist ein zweiter Auflösestrang, der quasi "seitlich" ("horizontal") abläuft und nur die involvierten Klassen betrifft. Letztlich passiert das immer, wenn wir eine `MemberAccessExpr(Expr receiver, String memberName)` haben: Den Receiver lösen wir normal *vertikal* über die Scopes auf, das Member dann über die gefundene Klasse *seitlich*.
 
 > [!IMPORTANT]
 >
-> ###### Der künstliche "this"-Scope muss zur späteren Environment-Kette passen
+> ###### Wichtig: Der künstliche "this"-Scope muss zur späteren Environment-Kette passen
 >
 > Die vom Nameresolver berechnete Suchtiefe ist nur dann richtig, wenn der Interpreter zwischen Klassen-Closure und Parameter-Environment ebenfalls denselben zusätzlichen `this`-Scope anlegt (was er tun wird - siehe [L-Class: Laufzeit](#id-e3a17e6c4a52e14da1b31f4e72cf2f08b8fdb65d)).
 >
@@ -10422,13 +10427,15 @@ public class SemaInfo {
     public Scope globalScope = new Scope();
     public Env globalEnv = new Env();
 
+    public Map<Stmt, Scope> scopes = new IdentityHashMap<>();
+    public Map<Expr, Type> types = new IdentityHashMap<>();
+
     public Map<VarExpr, Resolution> varDecls = new IdentityHashMap<>();
     public Map<ThisExpr, Resolution> thisDecls = new IdentityHashMap<>();
     public Map<ClassType, Resolution> typeDecls = new IdentityHashMap<>();
 
     public Map<MemberAccessExpr, Stmt> memberDecls = new IdentityHashMap<>();
-
-    public Map<ClassDecl, ClassValue> classValues = new IdentityHashMap<>();
+    public Map<MemberAccessExpr, Resolution> memberClassDecls = new IdentityHashMap<>();
 
     // ...
 }
@@ -10440,23 +10447,20 @@ Nun brauchen wir das auch für `ThisExpr` und `ClassType`. Ein `this` wird inner
 
 Für den Typechecker und Interpreter ist es wichtig, für eine `MemberAccessExpr` festhalten zu können, wohin der Member-Name aufgelöst wurde (Deklarationsknoten im AST). Dann muss diese Auflösung nicht immer wieder vorgenommen werden. Dies wird normalerweise die `VarDecl` des Feldes oder die `FunDecl` einer Methode in einer Klasse sein. Der gefundene AST-Knoten reicht; eine Suchtiefe gibt es nicht, weil wir Member nicht lexikalisch auflösen.
 
-Der Interpreter kann in den meisten Fällen über `varDecls`, `thisDecls` und `typeDecls` das korrekte Environment berechnen und dort die gewünschte Information abrufen oder hinterlegen. Es gibt leider einige wenige Fälle, wo dies nicht klappt. Insbesondere brauchen wir eine Zuordnung von (im Interpreter) verarbeiteten `ClassDecl`-Knoten im AST zu den daraus in L-Class neu erzeugten `ClassValue`-Werten im Environment. Dies werden wir noch in [L-Class: Laufzeit](#id-e3a17e6c4a52e14da1b31f4e72cf2f08b8fdb65d) genauer sehen.
-
 Überblick über die Sidetables in Sprachversion L-Class:
 
 | Sidetable | Auflösung | Schreiben | Lesen |
-|---------|-----------------------|---------------------|---------------------|
+|-----------|----------------------------|--------------|---------------------|
 | `varDecls` | `VarExpr` zu `VarDecl` plus Tiefe | `NameResolverLvar` | Typechecker, Interpreter |
 | `thisDecls` | `ThisExpr` zu `ClassDecl` plus Tiefe | `NameResolverLclass` | Typechecker, Interpreter |
 | `typeDecls` | `ClassType` zu `ClassDecl` plus Tiefe | `NameResolverLclass` | Typechecker, Interpreter |
-| `memberDecls` | `MemberAccessExpr` zu `VarDecl` oder `FunDecl` | `TypeCheckerLclass` | `TypeCheckerLclass`, `InterpreterLclass` |
-| `classValues` | `ClassDecl` zu `ClassValue` | `InterpreterLclass`, `SemaInfo` (Prelude) | Interpreter |
+| `memberDecls` | `MemberAccessExpr` zu `VarDecl` oder `FunDecl` | `TypeCheckerLclass` | `TypeCheckerLclass`, Interpreter |
 
 ##### Typprüfen der Klassendeklaration
 
 Im Typechecker für L-Class müssen wir nun die Typen für Klassen behandeln und prüfen.
 
-In `check(stmt)` ergänzen wir einen neuen Fall für `ClassDecl`. Für diesen AST-Knoten müssen wir prüfen, ob die Typen der Felder auflösbar sind und ob wir nicht versehentlich als Feldtyp die aktuelle Klasse benutzt haben. Für die Methoden können wir einfach den bereits existierenden `check(FunDecl)` wiederverwenden. Zusätzlich brauchen wir später bei den Expressions die aktuelle Klasse, deshalb legen wir im Typechecker einen kleinen Stack an und pushen die aktuelle ClassDecl am Anfang auf den Stack und am Ende der Behandlung nehmen wir sie wieder herunter:
+In `check(stmt)` ergänzen wir einen neuen Fall für `ClassDecl`. Für diesen AST-Knoten müssen wir prüfen, ob die Typen der Felder auflösbar sind und ob wir nicht versehentlich als Feldtyp die aktuelle Klasse benutzt haben (`checkField()`). Für die Methoden können wir einfach den bereits existierenden `check(FunDecl)` wiederverwenden. Zusätzlich brauchen wir später bei den Expressions die aktuelle Klasse, deshalb legen wir im Typechecker einen kleinen Stack an und pushen die aktuelle ClassDecl am Anfang auf den Stack und am Ende der Behandlung nehmen wir sie wieder herunter:
 
 ``` java
 protected Deque<ClassDecl> classStack = new ArrayDeque<>();
@@ -10464,7 +10468,7 @@ protected Deque<ClassDecl> classStack = new ArrayDeque<>();
     // TypeCheckerLclass, check(stmt)
     case ClassDecl cls -> {
         classStack.push(cls); // for ThisExpr
-        cls.fields().forEach(this::checkNonRecursiveField);
+        cls.fields().forEach(this::checkField);
         cls.methods().forEach(this::check);
         classStack.pop();
     }
@@ -10488,17 +10492,14 @@ record ResolvedClassType(String name, ClassDecl declaration) implements Type {}
 
 ``` java
 @Override
-protected Type check(Type syntaxType) {
-    if (syntaxType instanceof ResolvedClassType) return syntaxType;
-
-    if (syntaxType instanceof ClassType ct) {
+protected Type check(Type type) {
+    if (type instanceof ResolvedClassType) return type;
+    if (type instanceof ClassType ct) {
         Stmt decl = sema.typeDecls.get(ct).decl();
-        if (decl instanceof ClassDecl clsDecl)
-            return new ResolvedClassType(ct.name(), clsDecl);
-        throw new RuntimeException("unresolved class type");
+        if (decl instanceof ClassDecl clsDecl) return new ResolvedClassType(clsDecl);
+        throw new RuntimeException("unresolved class type: " + type);
     }
-
-    return super.check(syntaxType);
+    return super.check(type);
 }
 
 @Override
@@ -10529,20 +10530,19 @@ Die `MemberAccessExpr` ist dagegen interessanter:
 ``` java
     // TypeCheckerLclass, check(expr): MemberAccessExpr(Expr receiver, String memberName)
     case MemberAccessExpr mae -> {
-        ClassDecl staticClass = lookupClass(mae.receiver());
-        Stmt member = lookupMember(staticClass, mae.memberName());
+        ClassDecl startClass = lookupClass(mae.receiver());
+        Stmt member = lookupMember(startClass, mae.memberName());
         sema.memberDecls.put(mae, member);
 
         yield switch (member) {
             case VarDecl field -> check(field.type()); // obj.x & obj.x=42;
-            case FunDecl method -> checkMethodAccess(mae, method, staticClass); // obj.m()
+            case FunDecl method -> typeMethodAccess(mae, method, startClass); // obj.m()
             default -> throw new RuntimeException("(internal) unsupported member");
-        };
-    }
+    };
 ```
 
 ``` java
-protected Type checkMethodAccess(MemberAccessExpr mae, FunDecl method, ClassDecl staticClass) {
+protected Type typeMethodAccess(MemberAccessExpr mae, FunDecl method, ClassDecl startClass) {
     return funTypeFor(method);
 }
 ```
@@ -10551,17 +10551,18 @@ Wir haben drei verschiedene Stellen, wo uns eine `MemberAccessExpr` begegnen kan
 
 (a) lesend in einem Ausdruck,
 (b) schreibend als Ziel in einer Zuweisung, und
-(c) als Methodenaufruf. Zusätzlich ist der "Receiver" der `MemberAccessExpr` eine Expression, deren Typ sich zu einem Klassentyp auflösen lassen muss: `check(receiver)` liefert den `ResolvedClassType` mit der verpackten `ClassDecl`. Die ist oben im Beispiel in der Methode `lookupClass()` verpackt.
+(c) als Methodenaufruf. Zusätzlich ist der "Receiver" der `MemberAccessExpr` eine Expression, deren Typ sich zu einem Klassentyp auflösen lassen muss: `check(receiver)` liefert den `ResolvedClassType` mit der verpackten `ClassDecl`. Dies ist oben im Beispiel in der Methode `lookupClass()` verpackt.
 
 Dann müssen wir das Member mit dem angegebenen Namen in der Klasse suchen. Die `ClassDecl` hat eine `List<VarDecl>` mit Feldern und eine `List<FunDecl>` mit Methoden. Wir hatten bereits geprüft, dass keine Membernamen mehrfach vorkommen, d.h. wir können jetzt einfach nacheinander durch die Liste der Felder und dann durch die Liste der Methoden gehen und nach dem Namen suchen. Das ist in die Methode `lookupMember()` verpackt. Das Ergebnis ist der Deklarationsknoten im AST des gefundenen Members, also eine `VarDecl` bei einem Feld bzw. eine `FunDecl` bei einer Methode. Dieses Ergebnis legen wir im neuen Sidetable `memberDecls` ab, damit wir später diese Auflösung nicht erneut machen müssen.
 
 > [!TIP]
 >
-> Die drei Methoden `lookupClass()`, `lookupMember()` und `checkMethodAccess()` sind mit Blick auf die nächste Sprachstufe L-Inherit bereits als Hilfsmethoden ausgelagert. Damit ersparen wir uns später das Refactoring - wenn nämlich Vererbung im Spiel ist, ist die Auflösung der Klasse und der Member etwas komplexer als hier in L-Class. Wir können die beiden Methoden in L-Inherit dann einfach überschreiben und haben damit automatisch die neue Funktionalität und müssen den `case` nicht noch einmal wiederholen.
+> Die drei Methoden `lookupClass()`, `lookupMember()` und `typeMethodAccess()` sind mit Blick auf die nächste Sprachstufe L-Inherit bereits als Hilfsmethoden ausgelagert. Damit ersparen wir uns später das Refactoring - wenn nämlich Vererbung im Spiel ist, ist die Auflösung der Klasse und der Member etwas komplexer als hier in L-Class. Wir können die beiden Methoden in L-Inherit dann einfach überschreiben und haben damit automatisch die neue Funktionalität und müssen den `case` nicht noch einmal wiederholen.
 
 Unsere Member sind entweder ein Feld (`VarDecl`) oder eine Methode (`FunDecl`). Zum Fortsetzen der Typprüfung müssen wir bei einem Feld noch den Typ des Feldes prüfen und zurückgeben, d.h. bei einem `ClassType` prüfen wir, ob der Name tatsächlich zu einer Klasse gehört. Bei einer Methode müssen wir in L-Class die Typen der Methodenparameter sowie den Rückgabetyp prüfen und ein passendes `FunType` als Rückgabe erzeugen. Da eine Methode einfach eine Funktion ist, nutzen wir die bereits in L-Fun definierte Hilfsfunktion:
 
 ``` java
+// TypecheckerLfun
 protected FunType funTypeFor(FunDecl fn) {
     return new FunType(fn.params().stream()
                                   .map(VarDecl::type)
@@ -10776,10 +10777,10 @@ Als Vorbereitung für L-Self gibt es ein gemeinsames Interface für Objekte zur 
 > Der Code im Interpreter wird deutlich lesbarer, wenn man den beiden neuen Record-Klassen noch jeweils einen Convenience-Konstruktor mitgibt:
 >
 > ``` java
->     // record ClassVal
+>     // ClassVal
 >     public ClassVal() { this(new HashMap<>(), new HashMap<>()); }
 >
->     // record InstanceVal
+>     // InstanceVal
 >     public InstanceVal(ClassValue klass) { this(klass, new HashMap<>()); }
 > ```
 
@@ -10788,18 +10789,15 @@ Als Vorbereitung für L-Self gibt es ein gemeinsames Interface für Objekte zur 
 ``` java
     // InterpreterLclass, exec(stmt)
     case ClassDecl cls -> {
-        ClassValue klass = makeClassVal(cls, new ClassVal());
+        ClassValue klass = initClassVal(cls, new ClassVal());
         env.define(cls.name(), klass);
-        sema.classValues.put(cls, klass);
     }
 ```
 
 Beim Interpretieren einer `ClassDecl` im AST muss der Interpreter ein `ClassVal` anlegen und unter dem Namen der Klasse im aktuellen Environment speichern.
 
-Zusätzlich halten wir die Beziehung zwischen dem `ClassVal` und der `ClassDecl` im Sidetable fest - es gibt eine Stelle im Interpreter L-Inherit, wo wir exakt diese Information brauchen.
-
 ``` java
-protected ClassValue makeClassVal(ClassDecl cls, ClassValue klass) {
+protected ClassValue initClassVal(ClassDecl cls, ClassValue klass) {
     for (var fd : cls.fields()) klass.fields().put(fd.name(), fd.type());
     for (var md : cls.methods()) {
         FunVal methodFn = new FunVal(md.params(), md.body(), env);
@@ -10826,71 +10824,117 @@ Neue Objekte werden in Lispy durch eine entsprechende Variablendeklaration oder 
 
 ``` java
 @Override
-protected Value defaultFor(Type type) {
+protected Value defaultFor(Type type) { return defaultFor(type, 0); }
+protected Value defaultFor(Type type, int offset) {
     if (type instanceof ClassType ct) {
-        var res = sema.typeDecls.get(ct);
-        ClassValue klass = sema.classValues.get((ClassDecl) res.decl());
-        return createInstance(klass);
+        ClassValue klass = retrieveClassValue(ct, offset);
+        int effectiveDepth = effectiveDepth(ct, offset);
+        return createInstance(klass, effectiveDepth);
     }
     return super.defaultFor(type);
 }
-protected InstanceValue createInstance(ClassValue klass) {
-    return initFields(new InstanceVal(klass));
+
+protected InstanceValue createInstance(ClassValue klass, int depthToClassDef) {
+    return initFields(new InstanceVal(klass), depthToClassDef);
 }
-protected InstanceValue initFields(InstanceValue instance) {
-    var classFields = instance.klass().fields();
-    for (var fieldName : classFields.keySet())
-        instance.fields().put(fieldName, defaultFor(classFields.get(fieldName)));
+protected InstanceValue initFields(InstanceValue instance, int depthToClassDef) {
+    for (var entry : instance.klass().fields().entrySet())
+        instance.fields().put(entry.getKey(),
+                              defaultFor(entry.getValue(), depthToClassDef));
     return instance;
 }
 ```
 
 Bei der Variablendeklarierung `(def p : Point)` laufen wir durch die `VarDecl`-Auswertung (aus L-Var): Da kein Initialisierungsausdruck vorhanden ist, wird `defaultFor()` für den Typ von `p`, also `ClassType("Point")`, aufgerufen. Dabei wird ein `InstanceVal` erzeugt, und die Map für die Felder wird mit den Feldnamen und dem jeweiligen Defaultwert pro Feldtyp gefüllt. Dieses `InstanceVal` wird dann unter dem Namen `p` im Environment abgelegt.
 
-Hier kommen uns die Sidetables `typeDecls` und `classValues` zugute: In `typeDecls` haben wir für im Nameresolver für den AST-Knoten `ClassType("Point")` das zugehörige Deklarationsstatement sowie die Suchtiefe abgelegt. Mit der Suchtiefe könnten wir jetzt auf das `ClassVal` im richtigen Environment zugreifen. Aber wir haben die Beziehung zwischen `ClassDecl` und `ClassVal` im Sidetable `classValues` hinterlegt und können darüber direkt auf das `ClassVal` zugreifen.
-
 > [!TIP]
 >
 > Die Maps in Records sind veränderlich: `record` macht hier **nicht** die enthaltenen `HashMaps` unveränderlich, man kann dem Objekt nur keine neue `HashMap` zuweisen. Das ist für `initFields()` gewollt und ausgenutzt.
 
-> [!TIP]
->
-> An sich könnte `classValues` sehr gut einfach nur ein Feld im Interpreter sein. Später in L-Self werden wir aber native Klassen über das Prelude in der `SemaInfo` dort einschleusen, deshalb liegt diese Map als Sidetable im `SemaInfo`.
+##### Detail: Relative Tiefe
 
-> [!CAUTION]
->
-> Prinzipiell dürfen in Lispy Klassen in Funktionen definiert werden. D.h. so etwas wie
->
-> ``` clojure
-> (defn make ((captured:int)) : (() -> int)
->   (defc C
->     (defn m () : int
->       (return captured)))
->
->   (defn createAndRead () : int
->     (def obj : C)
->     (return ((. obj m))))
->
->   (return createAndRead))
->
-> (def first  : (() -> int) (make 7))
-> (def second : (() -> int) (make 42))
->
-> (first)    ;; erwartet: 7; mit classValues: 42
-> (second)   ;; erwartet: 42
-> ```
->
-> wäre gültiges Lispy.
->
-> Der Nameresolver löst für `(def x : C)` die Tiefe und die `ClassDecl` für `C` korrekt auf. Im Interpreter wird die `ClassDecl` aber erst beim Aufruf von `make()` verarbeitet und das `ClassVal` angelegt, d.h. die Methode `m()` fängt das Environment beim Aufruf. Beim nächsten Aufruf passiert das noch einmal, d.h. ein neues `ClassVal` mit dem dann korrekten Environment wird angelegt, und der Eintrag im Sidetable `classValues` wird überschrieben - der `ClassDecl`-Knoten im AST ist ja bei jedem Aufruf derselbe! Wenn wir dann die gebundenen Methoden in unterschiedlicher Reihenfolge aufrufen, nutzen wir nicht immer die korrekten Environments ...
->
-> Im Beispiel hält `first` das Environment des ersten `make`-Aufrufs fest. Nach `(make 42)` enthält `classValues.get()` für den `ClassDecl`-Knoten von `C` aber den `ClassVal` des **zweiten** Aufrufs. Wenn `first` später `(def obj : C)` ausführt, nimmt unser `defaultFor()` diesen zweiten Klassenwert; dessen `m` hat `captured = 42` eingefangen.
->
-> Ein `ClassDecl`-Knoten beschreibt eine Klassendeklaration im Programmtext. Steht er in einer Funktion, kann derselbe Knoten bei mehreren Funktionsaufrufen mehrfach ausgeführt werden. Dabei entstehen verschiedene `ClassVal`-Werte: Unsere Methoden fangen jeweils das Environment des betreffenden Aufrufs ein. Der Sidetable `classValues` kann davon nur einen Wert speichern; jeder weitere Aufruf überschreibt den vorherigen Eintrag. Darum dürfen wir aus einer Deklaration allein nicht auf den zugehörigen Laufzeitwert schließen. Bei einem `ClassType` verwenden wir die lexikalisch ermittelte Tiefe und das aktuelle Environment. Bei einem Methodenaufruf verwenden wir dagegen die Klassenhierarchie der konkreten Receiver-Instanz.
->
-> Eine AST-Deklaration, mehrere Ausführungen: `ClassDecl` identifiziert den Quelltext, nicht einen eindeutigen Laufzeitwert. Der passende `ClassVal` kommt beim Typzugriff aus dem Environment und beim Dispatch aus der Instanz.
->
-> Ein Fix dafür ist nicht trivial und bleibt der fortgeschrittenen Leserin überlassen.
+``` java
+protected ClassValue retrieveClassValue(ClassType type) {
+    return retrieveClassValue(type, 0);
+}
+
+protected ClassValue retrieveClassValue(ClassType type, int offset) {
+    int effectiveDepth = effectiveDepth(type, offset);
+    Value value = env.get(type.name(), effectiveDepth);
+    if (!(value instanceof ClassValue klass))
+        throw new RuntimeException("(internal) wrong class value");
+    return klass;
+}
+
+protected int effectiveDepth(ClassType type, int offset) {
+    return sema.typeDecls.get(type).depth() + offset;
+}
+```
+
+Hier kommen uns der Sidetable `typeDecls` zugute: In `typeDecls` haben wir für im Nameresolver für den AST-Knoten `ClassType("Point")` das zugehörige Deklarationsstatement sowie die Suchtiefe abgelegt. Mit der Suchtiefe könnten wir jetzt auf das `ClassVal` im richtigen Environment zugreifen.
+
+Normalerweise ist der Offset `0` - und dann lösen wir wie beschrieben auf.
+
+Aber warum die komplex wirkende Architektur mit dem Offset? Betrachten wir das folgende Beispiel:
+
+##### Lispy: Verschachtelte Klassen, Definitionstiefe vs. Initialisierungstiefe
+
+``` clojure
+(defc Point
+    (def x : int)
+    (def y : int))
+
+(defc Shape
+    (def origin : Point))                   ;; A: ClassType("Point"): depth=0
+
+(defn makeShape ((x : int)) : Shape
+    (def s : Shape)                         ;; B: ClassType("Shape"): depth=2
+    (return s))
+
+(def shape : Shape (makeShape 7))           ;; C: ClassType("Shape"): depth=0
+```
+
+Das Beispiel sieht auf den ersten Blick harmlos aus: `Shape` hat ein Feld `origin` vom Typ `Point`, und wir erzeugen ein `Shape`-Objekt innerhalb von `makeShape()`.
+
+Wo ist das Problem?
+
+Schauen wir uns an, was der Nameresolver für die drei `ClassType`-Knoten aufzeichnet:
+
+-   Globaler Scope:
+    -   Position `A`: `ClassType("Point")` in `(def origin : Point)` steht in der **Klassendeklaration von `Shape`**, die im globalen Scope liegt. Der Nameresolver löst den Feldtyp vor dem Klassenscope auf, also: `Global -> Global`, Tiefe = **0**.
+    -   Position `C`: `ClassType("Shape")` in `(def shape : Shape ...)` steht direkt im globalen Scope: `Global -> Global`, Tiefe = **0**.
+-   Funktionskörper:
+    -   Position `B`: `ClassType("Shape")` in `(def s : Shape)` steht im **Body von `makeShape`**. Der Nameresolver sucht von dort nach oben: `makeShape-Body -> makeShape-Params -> Global`, Tiefe = **2**.
+
+Diese Tiefen sind für sich betrachtet korrekt. Sie beschreiben jeweils die Distanz vom jeweiligen `ClassType`-Knoten zum Ort, wo die Klasse als `ClassVal` im Environment definiert ist.
+
+Jetzt kommt der Interpreter ins Spiel. Wenn `makeShape()` ausgeführt wird (Position `C`), ist unser `env` für die Statements im Funktionskörper wie immer bei Funktionsaufrufen zwei Ebenen unter dem Aufrufer-Level:
+
+    Global-Env
+    +-- makeShape-Params-Env (x=7)
+        +-- makeShape-Body-Env      <--- wir sind hier bei (def s : Shape (object Shape (origin (object Point ...))))
+
+Beim Auswerten von `(def s : Shape)` an Position `B` ruft der Interpreter `defaultFor()` für den AST-Knoten `ClassType("Shape")` an Position `B` auf. Die in `typeDecls` gespeicherte Tiefe für diesen AST-Knoten ist 2. `env.get("Shape", 2)` geht von `makeShape-Body-Env` zwei Ebenen hoch und landet im `Global-Env` und findet dort wie erwartet die `ClassVal` von `Shape`.
+
+Dann wird `initFields()` aufgerufen, um das Feld `origin` für das neue `Shape`-Objekt zu initialisieren. `origin` selbst ist vom Typ `Point`, und bei der Erzeugung des `ClassVal` für `Shape` wurde für das Feld `origin` als Typ dessen AST-Knoten aus der `ClassDecl` gespeichert: `ClassType("Point")` an Position `A`. Dessen berechnete Tiefe ist **0**, was zum Zeitpunkt der Prüfung der `ClassDecl` von `Shape` und auch zum Zeitpunkt der Erstellung des `ClassVal` sehr gut passte, weil wir da im globalen Scope/Environment waren.
+
+Dummerweise sind wir aber aktuell nicht im globalen Environment, sondern im Body-Environment vom Funktionsaufruf - mit dieser Sprungdistanz 0 würden wir im aktuellen Environment (`makeShape-Body-Env`) suchen - und dort gibt es kein `ClassVal` für `Point`! Das ist das Kernproblem: **Die `typeDecls`-Tiefe passt zum Ort, wo der `ClassType`-Knoten steht. `initFields` läuft aber am Ort, wo das Objekt erzeugt wird.** Das sind zwei verschiedene Environments!
+
+Die Lösung ist der Offset-Parameter. Wir wissen, wie weit wir aktuell vom Definitionsort von `Shape` entfernt sind - das ist die Tiefe, die wir bei der Auflösung von `ClassType("Shape")` an Position `B` berechnet hatten.
+
+Im Beispiel oben war das die Tiefe 2, die wir bei der Auflösung von `ClassType("Shape")` an Position `B` berechnet hatten über den Abruf aus dem `typeDecls`-Sidetable. Das geben wir als Offset-Parameter `depthToClassDef` weiter, und können dann für `Point` in `Shape` dessen Abstand über den `typeDecls`-Sidetable holen. Die Summe beider Abstände ist also die Distanz `effectiveDepth` von der aktuellen Position `B` zum Definitionsort von `Point`. Sie wird als `depthToClassDef`-Parameter durch `createInstance()` und `initFields()` weitergereicht.
+
+Wir addieren ihn einfach zur `typeDecls`-Tiefe von `ClassType("Point")` an Position `A`:
+
+    effectiveDepth = typeDecls.depth() + offset
+                   = 0 + 2
+                   = 2
+
+`env.get("Point", 2)` geht jetzt korrekt zwei Ebenen hoch und findet das `ClassVal` für `Point` im `Global-Env`.
+
+Die Tiefen in einer Baumstruktur sind **additiv**: Die Distanz vom Erzeugungsort zur Feldklasse ist die Summe aus der Distanz vom Erzeugungsort zur Klassendefinition und der Distanz von der Klassendefinition zur Feldklasse. Genau das addieren wir.
+
+Für primitive Typen (`int`, `bool`) spielt das keine Rolle: `defaultFor` ruft `super.defaultFor(type)` auf und ignoriert den Offset.
 
 > [!IMPORTANT]
 >
@@ -10931,11 +10975,15 @@ Hier kommen uns die Sidetables `typeDecls` und `classValues` zugute: In `typeDec
 >
 > Da wir in Lispy aber für Klassen weder Forwärtsdeklaration noch Hoisting einbauen, kann dieser Fall in der Praxis nicht vorkommen: Wenn die Definition von Klasse `A` verarbeitet/geprüft wird, ist `B` noch nicht bekannt, d.h. das Feld `(def x : B)` in `A` wirft einen Fehler bereits im Nameresolver: Dort werden die Typnamen lexikalisch aufgelöst, und `B` würde noch nicht existieren ...
 
+##### Lispy: Auswerten einer Objektinitialisierung
+
 ``` java
     // InterpreterLclass, eval(expr)
     case ObjExpr(var klass, var fields) -> {
         InstanceValue instance = (InstanceValue) defaultFor(klass);
-        for (FieldInit f : fields) instance.fields().put(f.fieldName(), copyValue(eval(f.value())));
+        for (FieldInit f : fields) instance.fields().put(
+                                            f.fieldName(),
+                                            copyValue(eval(f.value())));
         yield instance;
     }
 ```
@@ -10974,8 +11022,7 @@ Für ein `(. this membername)` hätten wir entsprechend `MemberAccessExpr(ThisEx
         InstanceValue instance = (InstanceValue) eval(mae.receiver());
         yield switch (sema.memberDecls.get(mae)) {
             case VarDecl _ -> instance.fields().get(mae.memberName()); // obj.x
-            case FunDecl _ -> createBoundMethod(instance, mae.memberName(),
-                                                sema.staticTargets.get(mae)); // obj.m()
+            case FunDecl _ -> createBoundMethod(mae, instance); // obj.m()
             default -> throw new RuntimeException("(internal) unresolved member");
         };
     }
@@ -11007,14 +11054,14 @@ Bei `eval(expr)` wurde für `MemberAccessExpr` der Receiver ausgewertet und das 
 
 ``` java
     // InterpreterLclass, eval(expr): case MemberAccessExpr mae
-    case FunDecl _ -> createBoundMethod(instance, mae.memberName(), sema.staticTargets.get(mae)); // obj.m()
+    case FunDecl _ -> createBoundMethod(mae, instance); // obj.m()
 ```
 
 Dies müssen wir noch genauer anschauen.
 
 ``` java
-protected Callable createBoundMethod(InstanceValue self, String name, ClassDecl staticTarget) {
-    Callable method = lookupMethod(self, name, staticTarget);
+protected Callable createBoundMethod(MemberAccessExpr mae, InstanceValue self) {
+    Callable method = lookupMethod(mae, self);
     if (method instanceof FunVal(var params, var body, var closureEnv)) {
         Env methodEnv = new Env(closureEnv);
         methodEnv.define("this", self);
@@ -11023,8 +11070,10 @@ protected Callable createBoundMethod(InstanceValue self, String name, ClassDecl 
     throw new RuntimeException("(internal) unsupported method type");
 }
 
-protected Callable lookupMethod(InstanceValue receiver, String name, ClassDecl staticTarget) {
-    return receiver.klass().methods().get(name);
+protected Callable lookupMethod(MemberAccessExpr mae, InstanceValue self) {
+    String name = mae.memberName();
+    ClassValue startClass = self.klass();
+    return startClass.methods().get(name);
 }
 ```
 
@@ -11033,10 +11082,6 @@ Eine Methode wird in L-Class wie eine normale Funktion innerhalb einer Klasse be
 Im Interpreter hat jedes `FunVal` das zum Definitionszeitpunkt aktuelle Environment "gefangen" als "Closure-Env". Beim Binden einer Methode an ein Objekt legen wir ein neues Kind-Environment des Closure-Env an. Darin wird der Name "this" an das Instanzvalue (also unser Objekt) gebunden. Dann erzeugen wir eine neue Funktion mit der Parameterliste und dem Methodenkörper, nutzen jetzt als Closure-Env aber das eben erzeugte `this`-Environment. Diese neue Funktion geben wir zurück.
 
 Sie kann beispielsweise mit der in L-Fun implementierten Toolchain ausgeführt werden: Dazu wird unter dem Closure-Environment ein neues Environment für die Parameter angelegt, darunter eines für den Funktionskörper, und darin werden die Statements des Körpers ausgeführt. Wenn dort ein Zugriff auf `this` stattfindet, greifen wir automatisch in das `this`-Environment und können so auf die Felder des Objekts und andere Methoden der Klasse zugreifen. Die passende Suchtiefe hatten wir im Nameresolver über eine ähnliche Konstruktion berechnet, d.h. die Strukturen von Nameresolver und Interpreter müssen immer gemeinsam betrachtet werden.
-
-> [!TIP]
->
-> Das `staticTarget` ist hier ein Vorgriff auf L-Inherit. In L-Class ist der Wert erst einmal immer `null`.
 
 > [!IMPORTANT]
 >
@@ -12045,7 +12090,7 @@ public class NameResolverLvar {
     }
 
     protected void resolve(Stmt stmt) {
-        sema.symbols.put(stmt, scope);
+        sema.scopes.put(stmt, scope);
 
         switch (stmt) {
             case VarDecl(var name, var type, var init) -> {
@@ -12584,13 +12629,13 @@ Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
 **Exceptions:**
 
--   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
 -   Screenshot of ["Language Brainfuck"](https://99-bottles-of-beer.net/language-brainfuck-2542.html) by Michal Wojciech Tarnowski on 99-bottles-of-beer.net
--   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
--   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
--   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
--   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
 -   Abzählreim "99 Bottles of Beer" nach ["Lyrics of the song 99 Bottles of Beer"](https://www.99-bottles-of-beer.net/lyrics.html) on 99-bottles-of-beer.net
+-   ["Language Java"](https://www.99-bottles-of-beer.net/language-java-4.html) by Sean Russell on 99-bottles-of-beer.net
+-   ["Language Haskell"](https://www.99-bottles-of-beer.net/language-haskell-1070.html) by Iavor on 99-bottles-of-beer.net
+-   [A Map of the Territory (mountain.png)](https://github.com/munificent/craftinginterpreters/blob/master/site/image/a-map-of-the-territory/mountain.png) by [Bob Nystrom](https://github.com/munificent) on Github.com ([MIT](https://github.com/munificent/craftinginterpreters/blob/master/LICENSE))
+-   ["Language Prolog"](https://www.99-bottles-of-beer.net/language-prolog-965.html) by M@ on 99-bottles-of-beer.net
 -   ["Language C"](https://www.99-bottles-of-beer.net/language-c-116.html) by Bill Wein on 99-bottles-of-beer.net
+-   [Clojure.org: Learn Clojure](https://clojure.org/guides/learn/syntax#_structure_vs_semantics)
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> dda368b 2026-12-31 lecture: add l-class (runtime) (#495)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> e71cafd 2027-01-02 lclass: add explanation to offset calculation<br></sub></sup></p></blockquote>

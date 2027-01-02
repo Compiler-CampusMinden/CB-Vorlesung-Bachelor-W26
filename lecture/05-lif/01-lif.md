@@ -226,7 +226,7 @@ Wir leiten den Nameresolver von der vorigen Sprachstufe L-Var ab und ergänzen d
 public class NameResolverLif extends NameResolverLvar {
     @Override
     protected void resolve(Stmt stmt) {
-        sema.symbols.put(stmt, scope);
+        sema.scopes.put(stmt, scope);
 
         switch (stmt) {
             case IfStmt(var cond, var thenbranch, var elsebranch) -> {
@@ -496,4 +496,4 @@ Damit existiert die Zählvariable nur während der Ausführung des Rumpfs und nu
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> bce54c8 2026-12-29 lecture: fix blockstmt<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> cdec7c5 2027-01-02 lecture: use better name for collection of scopes<br></sub></sup></p></blockquote>

@@ -338,7 +338,7 @@ Wir speichern für jede Expression den berechneten Typ im Sidetable. Dazu müsse
 
 ``` java
 public class SemaInfo {
-    public Map<Stmt, Scope> symbols = new IdentityHashMap<>();
+    public Map<Stmt, Scope> scopes = new IdentityHashMap<>();
     public Map<Expr, Resolution> decls = new IdentityHashMap<>();
 
     public Map<Expr, Type> types = new IdentityHashMap<>(); // NEU
@@ -354,7 +354,7 @@ Nachfolgend ist `check(Stmt)` teilweise dargestellt. Aus Gründen der Übersicht
 
 ``` java
 protected void check(Stmt stmt) {
-    scope = sema.symbols.get(stmt);
+    scope = sema.scopes.get(stmt);
 
     switch (stmt) {
         case ExprStmt(var e) -> check(e);
@@ -526,4 +526,4 @@ public enum BuiltinType implements Type {
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> df8b9eb 2026-12-04 lif: add new screencasts (typechecker)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> cdec7c5 2027-01-02 lecture: use better name for collection of scopes<br></sub></sup></p></blockquote>

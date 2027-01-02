@@ -277,7 +277,7 @@ Das Prelude wird vor der Analyse beziehungsweise vor der Ausführung in die jewe
 ``` java
 public class SemaInfo {
     // === Side Table ===
-    public Map<Stmt, Scope> symbols = new IdentityHashMap<>();
+    public Map<Stmt, Scope> scopes = new IdentityHashMap<>();
     public Map<Expr, Resolution> decls = new IdentityHashMap<>();
     public Map<Expr, Type> types = new IdentityHashMap<>();
     public Scope globalScope = new Scope();
@@ -447,4 +447,4 @@ public class SemaInfo {
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> fb87dfe 2026-12-13 lfun: improve title (builtin fun)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> cdec7c5 2027-01-02 lecture: use better name for collection of scopes<br></sub></sup></p></blockquote>

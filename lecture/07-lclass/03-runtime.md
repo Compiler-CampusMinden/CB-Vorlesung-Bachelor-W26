@@ -99,10 +99,10 @@ Als Vorbereitung für L-Self gibt es ein gemeinsames Interface für Objekte zur 
 > Der Code im Interpreter wird deutlich lesbarer, wenn man den beiden neuen Record-Klassen noch jeweils einen Convenience-Konstruktor mitgibt:
 >
 > ``` java
->     // record ClassVal
+>     // ClassVal
 >     public ClassVal() { this(new HashMap<>(), new HashMap<>()); }
 >
->     // record InstanceVal
+>     // InstanceVal
 >     public InstanceVal(ClassValue klass) { this(klass, new HashMap<>()); }
 > ```
 
@@ -111,18 +111,15 @@ Als Vorbereitung für L-Self gibt es ein gemeinsames Interface für Objekte zur 
 ``` java
     // InterpreterLclass, exec(stmt)
     case ClassDecl cls -> {
-        ClassValue klass = makeClassVal(cls, new ClassVal());
+        ClassValue klass = initClassVal(cls, new ClassVal());
         env.define(cls.name(), klass);
-        sema.classValues.put(cls, klass);
     }
 ```
 
 Beim Interpretieren einer `ClassDecl` im AST muss der Interpreter ein `ClassVal` anlegen und unter dem Namen der Klasse im aktuellen Environment speichern.
 
-Zusätzlich halten wir die Beziehung zwischen dem `ClassVal` und der `ClassDecl` im Sidetable fest - es gibt eine Stelle im Interpreter L-Inherit, wo wir exakt diese Information brauchen.
-
 ``` java
-protected ClassValue makeClassVal(ClassDecl cls, ClassValue klass) {
+protected ClassValue initClassVal(ClassDecl cls, ClassValue klass) {
     for (var fd : cls.fields()) klass.fields().put(fd.name(), fd.type());
     for (var md : cls.methods()) {
         FunVal methodFn = new FunVal(md.params(), md.body(), env);
@@ -149,71 +146,117 @@ Neue Objekte werden in Lispy durch eine entsprechende Variablendeklaration oder 
 
 ``` java
 @Override
-protected Value defaultFor(Type type) {
+protected Value defaultFor(Type type) { return defaultFor(type, 0); }
+protected Value defaultFor(Type type, int offset) {
     if (type instanceof ClassType ct) {
-        var res = sema.typeDecls.get(ct);
-        ClassValue klass = sema.classValues.get((ClassDecl) res.decl());
-        return createInstance(klass);
+        ClassValue klass = retrieveClassValue(ct, offset);
+        int effectiveDepth = effectiveDepth(ct, offset);
+        return createInstance(klass, effectiveDepth);
     }
     return super.defaultFor(type);
 }
-protected InstanceValue createInstance(ClassValue klass) {
-    return initFields(new InstanceVal(klass));
+
+protected InstanceValue createInstance(ClassValue klass, int depthToClassDef) {
+    return initFields(new InstanceVal(klass), depthToClassDef);
 }
-protected InstanceValue initFields(InstanceValue instance) {
-    var classFields = instance.klass().fields();
-    for (var fieldName : classFields.keySet())
-        instance.fields().put(fieldName, defaultFor(classFields.get(fieldName)));
+protected InstanceValue initFields(InstanceValue instance, int depthToClassDef) {
+    for (var entry : instance.klass().fields().entrySet())
+        instance.fields().put(entry.getKey(),
+                              defaultFor(entry.getValue(), depthToClassDef));
     return instance;
 }
 ```
 
 Bei der Variablendeklarierung `(def p : Point)` laufen wir durch die `VarDecl`-Auswertung (aus L-Var): Da kein Initialisierungsausdruck vorhanden ist, wird `defaultFor()` für den Typ von `p`, also `ClassType("Point")`, aufgerufen. Dabei wird ein `InstanceVal` erzeugt, und die Map für die Felder wird mit den Feldnamen und dem jeweiligen Defaultwert pro Feldtyp gefüllt. Dieses `InstanceVal` wird dann unter dem Namen `p` im Environment abgelegt.
 
-Hier kommen uns die Sidetables `typeDecls` und `classValues` zugute: In `typeDecls` haben wir für im Nameresolver für den AST-Knoten `ClassType("Point")` das zugehörige Deklarationsstatement sowie die Suchtiefe abgelegt. Mit der Suchtiefe könnten wir jetzt auf das `ClassVal` im richtigen Environment zugreifen. Aber wir haben die Beziehung zwischen `ClassDecl` und `ClassVal` im Sidetable `classValues` hinterlegt und können darüber direkt auf das `ClassVal` zugreifen.
-
 > [!TIP]
 >
 > Die Maps in Records sind veränderlich: `record` macht hier **nicht** die enthaltenen `HashMaps` unveränderlich, man kann dem Objekt nur keine neue `HashMap` zuweisen. Das ist für `initFields()` gewollt und ausgenutzt.
 
-> [!TIP]
->
-> An sich könnte `classValues` sehr gut einfach nur ein Feld im Interpreter sein. Später in L-Self werden wir aber native Klassen über das Prelude in der `SemaInfo` dort einschleusen, deshalb liegt diese Map als Sidetable im `SemaInfo`.
+## Detail: Relative Tiefe
 
-> [!CAUTION]
->
-> Prinzipiell dürfen in Lispy Klassen in Funktionen definiert werden. D.h. so etwas wie
->
-> ``` clojure
-> (defn make ((captured:int)) : (() -> int)
->   (defc C
->     (defn m () : int
->       (return captured)))
->
->   (defn createAndRead () : int
->     (def obj : C)
->     (return ((. obj m))))
->
->   (return createAndRead))
->
-> (def first  : (() -> int) (make 7))
-> (def second : (() -> int) (make 42))
->
-> (first)    ;; erwartet: 7; mit classValues: 42
-> (second)   ;; erwartet: 42
-> ```
->
-> wäre gültiges Lispy.
->
-> Der Nameresolver löst für `(def x : C)` die Tiefe und die `ClassDecl` für `C` korrekt auf. Im Interpreter wird die `ClassDecl` aber erst beim Aufruf von `make()` verarbeitet und das `ClassVal` angelegt, d.h. die Methode `m()` fängt das Environment beim Aufruf. Beim nächsten Aufruf passiert das noch einmal, d.h. ein neues `ClassVal` mit dem dann korrekten Environment wird angelegt, und der Eintrag im Sidetable `classValues` wird überschrieben - der `ClassDecl`-Knoten im AST ist ja bei jedem Aufruf derselbe! Wenn wir dann die gebundenen Methoden in unterschiedlicher Reihenfolge aufrufen, nutzen wir nicht immer die korrekten Environments ...
->
-> Im Beispiel hält `first` das Environment des ersten `make`-Aufrufs fest. Nach `(make 42)` enthält `classValues.get()` für den `ClassDecl`-Knoten von `C` aber den `ClassVal` des **zweiten** Aufrufs. Wenn `first` später `(def obj : C)` ausführt, nimmt unser `defaultFor()` diesen zweiten Klassenwert; dessen `m` hat `captured = 42` eingefangen.
->
-> Ein `ClassDecl`-Knoten beschreibt eine Klassendeklaration im Programmtext. Steht er in einer Funktion, kann derselbe Knoten bei mehreren Funktionsaufrufen mehrfach ausgeführt werden. Dabei entstehen verschiedene `ClassVal`-Werte: Unsere Methoden fangen jeweils das Environment des betreffenden Aufrufs ein. Der Sidetable `classValues` kann davon nur einen Wert speichern; jeder weitere Aufruf überschreibt den vorherigen Eintrag. Darum dürfen wir aus einer Deklaration allein nicht auf den zugehörigen Laufzeitwert schließen. Bei einem `ClassType` verwenden wir die lexikalisch ermittelte Tiefe und das aktuelle Environment. Bei einem Methodenaufruf verwenden wir dagegen die Klassenhierarchie der konkreten Receiver-Instanz.
->
-> Eine AST-Deklaration, mehrere Ausführungen: `ClassDecl` identifiziert den Quelltext, nicht einen eindeutigen Laufzeitwert. Der passende `ClassVal` kommt beim Typzugriff aus dem Environment und beim Dispatch aus der Instanz.
->
-> Ein Fix dafür ist nicht trivial und bleibt der fortgeschrittenen Leserin überlassen.
+``` java
+protected ClassValue retrieveClassValue(ClassType type) {
+    return retrieveClassValue(type, 0);
+}
+
+protected ClassValue retrieveClassValue(ClassType type, int offset) {
+    int effectiveDepth = effectiveDepth(type, offset);
+    Value value = env.get(type.name(), effectiveDepth);
+    if (!(value instanceof ClassValue klass))
+        throw new RuntimeException("(internal) wrong class value");
+    return klass;
+}
+
+protected int effectiveDepth(ClassType type, int offset) {
+    return sema.typeDecls.get(type).depth() + offset;
+}
+```
+
+Hier kommen uns der Sidetable `typeDecls` zugute: In `typeDecls` haben wir für im Nameresolver für den AST-Knoten `ClassType("Point")` das zugehörige Deklarationsstatement sowie die Suchtiefe abgelegt. Mit der Suchtiefe könnten wir jetzt auf das `ClassVal` im richtigen Environment zugreifen.
+
+Normalerweise ist der Offset `0` - und dann lösen wir wie beschrieben auf.
+
+Aber warum die komplex wirkende Architektur mit dem Offset? Betrachten wir das folgende Beispiel:
+
+## Lispy: Verschachtelte Klassen, Definitionstiefe vs. Initialisierungstiefe
+
+``` clojure
+(defc Point
+    (def x : int)
+    (def y : int))
+
+(defc Shape
+    (def origin : Point))                   ;; A: ClassType("Point"): depth=0
+
+(defn makeShape ((x : int)) : Shape
+    (def s : Shape)                         ;; B: ClassType("Shape"): depth=2
+    (return s))
+
+(def shape : Shape (makeShape 7))           ;; C: ClassType("Shape"): depth=0
+```
+
+Das Beispiel sieht auf den ersten Blick harmlos aus: `Shape` hat ein Feld `origin` vom Typ `Point`, und wir erzeugen ein `Shape`-Objekt innerhalb von `makeShape()`.
+
+Wo ist das Problem?
+
+Schauen wir uns an, was der Nameresolver für die drei `ClassType`-Knoten aufzeichnet:
+
+-   Globaler Scope:
+    -   Position `A`: `ClassType("Point")` in `(def origin : Point)` steht in der **Klassendeklaration von `Shape`**, die im globalen Scope liegt. Der Nameresolver löst den Feldtyp vor dem Klassenscope auf, also: `Global -> Global`, Tiefe = **0**.
+    -   Position `C`: `ClassType("Shape")` in `(def shape : Shape ...)` steht direkt im globalen Scope: `Global -> Global`, Tiefe = **0**.
+-   Funktionskörper:
+    -   Position `B`: `ClassType("Shape")` in `(def s : Shape)` steht im **Body von `makeShape`**. Der Nameresolver sucht von dort nach oben: `makeShape-Body -> makeShape-Params -> Global`, Tiefe = **2**.
+
+Diese Tiefen sind für sich betrachtet korrekt. Sie beschreiben jeweils die Distanz vom jeweiligen `ClassType`-Knoten zum Ort, wo die Klasse als `ClassVal` im Environment definiert ist.
+
+Jetzt kommt der Interpreter ins Spiel. Wenn `makeShape()` ausgeführt wird (Position `C`), ist unser `env` für die Statements im Funktionskörper wie immer bei Funktionsaufrufen zwei Ebenen unter dem Aufrufer-Level:
+
+    Global-Env
+    +-- makeShape-Params-Env (x=7)
+        +-- makeShape-Body-Env      <--- wir sind hier bei (def s : Shape (object Shape (origin (object Point ...))))
+
+Beim Auswerten von `(def s : Shape)` an Position `B` ruft der Interpreter `defaultFor()` für den AST-Knoten `ClassType("Shape")` an Position `B` auf. Die in `typeDecls` gespeicherte Tiefe für diesen AST-Knoten ist 2. `env.get("Shape", 2)` geht von `makeShape-Body-Env` zwei Ebenen hoch und landet im `Global-Env` und findet dort wie erwartet die `ClassVal` von `Shape`.
+
+Dann wird `initFields()` aufgerufen, um das Feld `origin` für das neue `Shape`-Objekt zu initialisieren. `origin` selbst ist vom Typ `Point`, und bei der Erzeugung des `ClassVal` für `Shape` wurde für das Feld `origin` als Typ dessen AST-Knoten aus der `ClassDecl` gespeichert: `ClassType("Point")` an Position `A`. Dessen berechnete Tiefe ist **0**, was zum Zeitpunkt der Prüfung der `ClassDecl` von `Shape` und auch zum Zeitpunkt der Erstellung des `ClassVal` sehr gut passte, weil wir da im globalen Scope/Environment waren.
+
+Dummerweise sind wir aber aktuell nicht im globalen Environment, sondern im Body-Environment vom Funktionsaufruf - mit dieser Sprungdistanz 0 würden wir im aktuellen Environment (`makeShape-Body-Env`) suchen - und dort gibt es kein `ClassVal` für `Point`! Das ist das Kernproblem: **Die `typeDecls`-Tiefe passt zum Ort, wo der `ClassType`-Knoten steht. `initFields` läuft aber am Ort, wo das Objekt erzeugt wird.** Das sind zwei verschiedene Environments!
+
+Die Lösung ist der Offset-Parameter. Wir wissen, wie weit wir aktuell vom Definitionsort von `Shape` entfernt sind - das ist die Tiefe, die wir bei der Auflösung von `ClassType("Shape")` an Position `B` berechnet hatten.
+
+Im Beispiel oben war das die Tiefe 2, die wir bei der Auflösung von `ClassType("Shape")` an Position `B` berechnet hatten über den Abruf aus dem `typeDecls`-Sidetable. Das geben wir als Offset-Parameter `depthToClassDef` weiter, und können dann für `Point` in `Shape` dessen Abstand über den `typeDecls`-Sidetable holen. Die Summe beider Abstände ist also die Distanz `effectiveDepth` von der aktuellen Position `B` zum Definitionsort von `Point`. Sie wird als `depthToClassDef`-Parameter durch `createInstance()` und `initFields()` weitergereicht.
+
+Wir addieren ihn einfach zur `typeDecls`-Tiefe von `ClassType("Point")` an Position `A`:
+
+    effectiveDepth = typeDecls.depth() + offset
+                   = 0 + 2
+                   = 2
+
+`env.get("Point", 2)` geht jetzt korrekt zwei Ebenen hoch und findet das `ClassVal` für `Point` im `Global-Env`.
+
+Die Tiefen in einer Baumstruktur sind **additiv**: Die Distanz vom Erzeugungsort zur Feldklasse ist die Summe aus der Distanz vom Erzeugungsort zur Klassendefinition und der Distanz von der Klassendefinition zur Feldklasse. Genau das addieren wir.
+
+Für primitive Typen (`int`, `bool`) spielt das keine Rolle: `defaultFor` ruft `super.defaultFor(type)` auf und ignoriert den Offset.
 
 > [!IMPORTANT]
 >
@@ -254,11 +297,15 @@ Hier kommen uns die Sidetables `typeDecls` und `classValues` zugute: In `typeDec
 >
 > Da wir in Lispy aber für Klassen weder Forwärtsdeklaration noch Hoisting einbauen, kann dieser Fall in der Praxis nicht vorkommen: Wenn die Definition von Klasse `A` verarbeitet/geprüft wird, ist `B` noch nicht bekannt, d.h. das Feld `(def x : B)` in `A` wirft einen Fehler bereits im Nameresolver: Dort werden die Typnamen lexikalisch aufgelöst, und `B` würde noch nicht existieren ...
 
+## Lispy: Auswerten einer Objektinitialisierung
+
 ``` java
     // InterpreterLclass, eval(expr)
     case ObjExpr(var klass, var fields) -> {
         InstanceValue instance = (InstanceValue) defaultFor(klass);
-        for (FieldInit f : fields) instance.fields().put(f.fieldName(), copyValue(eval(f.value())));
+        for (FieldInit f : fields) instance.fields().put(
+                                            f.fieldName(),
+                                            copyValue(eval(f.value())));
         yield instance;
     }
 ```
@@ -297,8 +344,7 @@ Für ein `(. this membername)` hätten wir entsprechend `MemberAccessExpr(ThisEx
         InstanceValue instance = (InstanceValue) eval(mae.receiver());
         yield switch (sema.memberDecls.get(mae)) {
             case VarDecl _ -> instance.fields().get(mae.memberName()); // obj.x
-            case FunDecl _ -> createBoundMethod(instance, mae.memberName(),
-                                                sema.staticTargets.get(mae)); // obj.m()
+            case FunDecl _ -> createBoundMethod(mae, instance); // obj.m()
             default -> throw new RuntimeException("(internal) unresolved member");
         };
     }
@@ -330,14 +376,14 @@ Bei `eval(expr)` wurde für `MemberAccessExpr` der Receiver ausgewertet und das 
 
 ``` java
     // InterpreterLclass, eval(expr): case MemberAccessExpr mae
-    case FunDecl _ -> createBoundMethod(instance, mae.memberName(), sema.staticTargets.get(mae)); // obj.m()
+    case FunDecl _ -> createBoundMethod(mae, instance); // obj.m()
 ```
 
 Dies müssen wir noch genauer anschauen.
 
 ``` java
-protected Callable createBoundMethod(InstanceValue self, String name, ClassDecl staticTarget) {
-    Callable method = lookupMethod(self, name, staticTarget);
+protected Callable createBoundMethod(MemberAccessExpr mae, InstanceValue self) {
+    Callable method = lookupMethod(mae, self);
     if (method instanceof FunVal(var params, var body, var closureEnv)) {
         Env methodEnv = new Env(closureEnv);
         methodEnv.define("this", self);
@@ -346,8 +392,10 @@ protected Callable createBoundMethod(InstanceValue self, String name, ClassDecl 
     throw new RuntimeException("(internal) unsupported method type");
 }
 
-protected Callable lookupMethod(InstanceValue receiver, String name, ClassDecl staticTarget) {
-    return receiver.klass().methods().get(name);
+protected Callable lookupMethod(MemberAccessExpr mae, InstanceValue self) {
+    String name = mae.memberName();
+    ClassValue startClass = self.klass();
+    return startClass.methods().get(name);
 }
 ```
 
@@ -356,10 +404,6 @@ Eine Methode wird in L-Class wie eine normale Funktion innerhalb einer Klasse be
 Im Interpreter hat jedes `FunVal` das zum Definitionszeitpunkt aktuelle Environment "gefangen" als "Closure-Env". Beim Binden einer Methode an ein Objekt legen wir ein neues Kind-Environment des Closure-Env an. Darin wird der Name "this" an das Instanzvalue (also unser Objekt) gebunden. Dann erzeugen wir eine neue Funktion mit der Parameterliste und dem Methodenkörper, nutzen jetzt als Closure-Env aber das eben erzeugte `this`-Environment. Diese neue Funktion geben wir zurück.
 
 Sie kann beispielsweise mit der in L-Fun implementierten Toolchain ausgeführt werden: Dazu wird unter dem Closure-Environment ein neues Environment für die Parameter angelegt, darunter eines für den Funktionskörper, und darin werden die Statements des Körpers ausgeführt. Wenn dort ein Zugriff auf `this` stattfindet, greifen wir automatisch in das `this`-Environment und können so auf die Felder des Objekts und andere Methoden der Klasse zugreifen. Die passende Suchtiefe hatten wir im Nameresolver über eine ähnliche Konstruktion berechnet, d.h. die Strukturen von Nameresolver und Interpreter müssen immer gemeinsam betrachtet werden.
-
-> [!TIP]
->
-> Das `staticTarget` ist hier ein Vorgriff auf L-Inherit. In L-Class ist der Wert erst einmal immer `null`.
 
 > [!IMPORTANT]
 >
@@ -648,4 +692,4 @@ Wenn in der Sprache eine echte Zuweisung existiert (wie beispielsweise in Mini-C
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> dda368b 2026-12-31 lecture: add l-class (runtime) (#495)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> e71cafd 2027-01-02 lclass: add explanation to offset calculation<br></sub></sup></p></blockquote>

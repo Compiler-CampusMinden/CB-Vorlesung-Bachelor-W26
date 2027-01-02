@@ -276,7 +276,7 @@ Im Nameresolver berechnen wir für Namen bei der Auflösung die Tiefe in der Sco
 
 ``` java
 @Override protected void resolve(Stmt stmt) {
-    sema.symbols.put(stmt, scope);
+    sema.scopes.put(stmt, scope);
 
     switch (stmt) {
         case FunDecl(var name, var type, var params, var body) -> {
@@ -685,4 +685,4 @@ sollte `UNIT` liefern (der Default für `void`).
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 313ed57 2026-12-14 lfun: improve wording on typechecking callexpr<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> cdec7c5 2027-01-02 lecture: use better name for collection of scopes<br></sub></sup></p></blockquote>

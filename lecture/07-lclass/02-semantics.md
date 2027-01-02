@@ -107,21 +107,26 @@ Der wichtigste neue Baustein im AST ist die `ClassDecl(String name, List<VarDecl
 
         // check for duplicate member names
         beginScope();
-        hoistFunctions(cls.methods(), scope); // bind method in dummy scope, avoid duplicates
-        cls.fields().forEach(this::resolve);  // bind field in dummy scope, avoid duplicates
+        hoistFunctions(cls.methods(), scope);
+        cls.fields().forEach(fd -> scope.bind(fd.name(), fd));
         endScope();
+
+        // resolve remaining field structure: names in ClassType
+        cls.fields().stream().map(VarDecl::type).forEach(this::resolve);
 
         // resolve remaining method structure: params and method body
         beginScope();
-        scope.bind("this", cls); // "this" in scope between enclosing and parameter scope
-        cls.methods().forEach(this::resolve);
+        scope.bind("this", cls); // "this" between enclosing and parameter scope
+        cls.methods().forEach(this::resolve); // no 'scope.bind(name, stmt)' here!
         endScope();
     }
 ```
 
 Wir binden zunächst den Deklarationsknoten im AST an den Klassennamen im aktuellen Scope. Damit kann dieser Klassenname sowohl für Felder als auch in den Methoden als Typ verwendet werden. Bei Feldern wollen wir dies eigentlich nicht - hier wird der Typchecker eine entsprechende Regel bekommen.
 
-Um die Eindeutigkeit der Membernamen zu prüfen, greifen wir zu einem Trick: Wir verwenden einen "Wegwerf"-Scope und "hoisten" die Methoden darin und lösen anschließend die Felder über die bereits existierende `VarDecl`-Behandlung auf. Dabei werden die Methodennamen und die Feldnamen im aktuellen (Wegwerf-) Scope gebunden. Da Member später nicht lexikalisch aufgelöst werden, sondern immer nur über ihre Klassenstruktur, können wir diesen Scope deshalb entfernen. Aber der Wegwerf-Scope hat seine Pflicht getan: Namen dürfen wie immer nur einmal gebunden werden, d.h. doppelte Namen würden automatisch zu einer Fehlermeldung und zum Abbruch führen. Und für die Felder haben wir über die `VarDecl` dann auch bereits die Typen aufgelöst.
+Um die Eindeutigkeit der Membernamen zu prüfen, greifen wir zu einem Trick: Wir verwenden einen "Wegwerf"-Scope und "hoisten" die Methoden und binden die Feldnamen. Dabei werden die Methodennamen und die Feldnamen im aktuellen (Wegwerf-) Scope gebunden. Da Member später nicht lexikalisch aufgelöst werden, sondern immer nur über ihre Klassenstruktur, können wir diesen Scope deshalb entfernen. Aber der Wegwerf-Scope hat seine Pflicht getan: Namen dürfen wie immer nur einmal gebunden werden, d.h. doppelte Namen würden automatisch zu einer Fehlermeldung und zum Abbruch führen.
+
+Für die Felder müssen wir nun nur noch die Typen auflösen - bei Klassentypen (sofern für ein Feld verwendet) muss der Name über die Scopes sichtbar sein.
 
 Für das Auflösen der Methodenkörper legen wir einen neuen Kind-Scope unter dem aktuellen Scope (in dem auch die Klasse definiert ist) an: Hier binden wir `this` an die Klasse. Dann lösen wir jede Methode wie eine `FunDecl` auf. Später im Interpreter werden wir ebenso vorgehen, d.h. die jetzt berechneten Suchtiefen (lexikalische Auflösung) passen dann ...
 
@@ -133,19 +138,19 @@ Für das Auflösen der Methodenkörper legen wir einen neuen Kind-Scope unter de
 >
 > Analog beim unqualifizierten Zugriff auf eine Methode `m()` in einem Methodenkörper: Diese taucht als `CallExpr(VarExpr("m"), ())` im AST auf. Sie wird ebenfalls beim Auflösen der Methodenkörper bei `super.resolve(e)` als unbekannter Name scheitern, da der Wegwerf-Scope mit der Bindung der Methodennamen bereits entfernt wurde.
 
-Da wir kein Hoisting und keine Vorwärtsdeklarationen für Klassen haben, können Lispy-Klassen nur jeweilse bereits vollständig definierte andere Klassen nutzen.
+Da wir kein Hoisting und keine Vorwärtsdeklarationen für Klassen haben, können Lispy-Klassen nur jeweils bereits vollständig definierte andere Klassen nutzen.
 
 > [!IMPORTANT]
 >
 > ### Die Auflösung der Member einer Klasse erfolgt **nicht lexikalisch**!
 >
-> Wir haben den normalen lexikalischen Auflösemechanismus über die Scopes, quasi "nach oben" ("vertikal"). Das gilt für Variablennamen, Funktionsnamen, Klassennamen, ... Bei Klassen haben wir im Methodenkörper ebenfalls diesen "vertikalen" Auflösemechanismus über die Scopes.
+> Wir haben den normalen lexikalischen Auflösemechanismus über die Scopes, quasi "nach oben" über die Elternscopes ("vertikal"). Das gilt für Variablennamen, Funktionsnamen, Klassennamen, ... Bei Klassen haben wir im Methodenkörper ebenfalls diesen "vertikalen" Auflösemechanismus über die Scopes.
 >
-> Die Member lösen wir aber nicht in den Scopes auf, sondern nur in der Klasse. Sobald wir mit L-Inherit auch Vererbung kennen, müssen wir hier entlang der Vererbungskette auflösen. Dies ist ein zweiter Auflösestrang, der quasi "seitlich" ("horizontal") abläuft und nur die involvierten Klassen betrifft. Letztlich passiert das immer, wenn wir eine `MemberAccessExpr(Expr receiver, String memberName)` haben: Den Receiver lösen wir normal *vertikal* über die Scopes auf, das Member dann über die gefundene Klasse *seitlich*.
+> Die **Member** lösen wir aber nicht in den Scopes auf, sondern **nur in der Klasse**. Sobald wir mit L-Inherit auch Vererbung kennen, müssen wir hier entlang der Vererbungskette auflösen. Dies ist ein zweiter Auflösestrang, der quasi "seitlich" ("horizontal") abläuft und nur die involvierten Klassen betrifft. Letztlich passiert das immer, wenn wir eine `MemberAccessExpr(Expr receiver, String memberName)` haben: Den Receiver lösen wir normal *vertikal* über die Scopes auf, das Member dann über die gefundene Klasse *seitlich*.
 
 > [!IMPORTANT]
 >
-> ### Der künstliche "this"-Scope muss zur späteren Environment-Kette passen
+> ### Wichtig: Der künstliche "this"-Scope muss zur späteren Environment-Kette passen
 >
 > Die vom Nameresolver berechnete Suchtiefe ist nur dann richtig, wenn der Interpreter zwischen Klassen-Closure und Parameter-Environment ebenfalls denselben zusätzlichen `this`-Scope anlegt (was er tun wird - siehe [L-Class: Laufzeit](./03-runtime.md)).
 >
@@ -190,13 +195,15 @@ public class SemaInfo {
     public Scope globalScope = new Scope();
     public Env globalEnv = new Env();
 
+    public Map<Stmt, Scope> scopes = new IdentityHashMap<>();
+    public Map<Expr, Type> types = new IdentityHashMap<>();
+
     public Map<VarExpr, Resolution> varDecls = new IdentityHashMap<>();
     public Map<ThisExpr, Resolution> thisDecls = new IdentityHashMap<>();
     public Map<ClassType, Resolution> typeDecls = new IdentityHashMap<>();
 
     public Map<MemberAccessExpr, Stmt> memberDecls = new IdentityHashMap<>();
-
-    public Map<ClassDecl, ClassValue> classValues = new IdentityHashMap<>();
+    public Map<MemberAccessExpr, Resolution> memberClassDecls = new IdentityHashMap<>();
 
     // ...
 }
@@ -208,23 +215,20 @@ Nun brauchen wir das auch für `ThisExpr` und `ClassType`. Ein `this` wird inner
 
 Für den Typechecker und Interpreter ist es wichtig, für eine `MemberAccessExpr` festhalten zu können, wohin der Member-Name aufgelöst wurde (Deklarationsknoten im AST). Dann muss diese Auflösung nicht immer wieder vorgenommen werden. Dies wird normalerweise die `VarDecl` des Feldes oder die `FunDecl` einer Methode in einer Klasse sein. Der gefundene AST-Knoten reicht; eine Suchtiefe gibt es nicht, weil wir Member nicht lexikalisch auflösen.
 
-Der Interpreter kann in den meisten Fällen über `varDecls`, `thisDecls` und `typeDecls` das korrekte Environment berechnen und dort die gewünschte Information abrufen oder hinterlegen. Es gibt leider einige wenige Fälle, wo dies nicht klappt. Insbesondere brauchen wir eine Zuordnung von (im Interpreter) verarbeiteten `ClassDecl`-Knoten im AST zu den daraus in L-Class neu erzeugten `ClassValue`-Werten im Environment. Dies werden wir noch in [L-Class: Laufzeit](./03-runtime.md) genauer sehen.
-
 Überblick über die Sidetables in Sprachversion L-Class:
 
 | Sidetable | Auflösung | Schreiben | Lesen |
-|--------|-----------------------|---------------------|---------------------|
+|----------|-----------------------------|--------------|---------------------|
 | `varDecls` | `VarExpr` zu `VarDecl` plus Tiefe | `NameResolverLvar` | Typechecker, Interpreter |
 | `thisDecls` | `ThisExpr` zu `ClassDecl` plus Tiefe | `NameResolverLclass` | Typechecker, Interpreter |
 | `typeDecls` | `ClassType` zu `ClassDecl` plus Tiefe | `NameResolverLclass` | Typechecker, Interpreter |
-| `memberDecls` | `MemberAccessExpr` zu `VarDecl` oder `FunDecl` | `TypeCheckerLclass` | `TypeCheckerLclass`, `InterpreterLclass` |
-| `classValues` | `ClassDecl` zu `ClassValue` | `InterpreterLclass`, `SemaInfo` (Prelude) | Interpreter |
+| `memberDecls` | `MemberAccessExpr` zu `VarDecl` oder `FunDecl` | `TypeCheckerLclass` | `TypeCheckerLclass`, Interpreter |
 
 ## Typprüfen der Klassendeklaration
 
 Im Typechecker für L-Class müssen wir nun die Typen für Klassen behandeln und prüfen.
 
-In `check(stmt)` ergänzen wir einen neuen Fall für `ClassDecl`. Für diesen AST-Knoten müssen wir prüfen, ob die Typen der Felder auflösbar sind und ob wir nicht versehentlich als Feldtyp die aktuelle Klasse benutzt haben. Für die Methoden können wir einfach den bereits existierenden `check(FunDecl)` wiederverwenden. Zusätzlich brauchen wir später bei den Expressions die aktuelle Klasse, deshalb legen wir im Typechecker einen kleinen Stack an und pushen die aktuelle ClassDecl am Anfang auf den Stack und am Ende der Behandlung nehmen wir sie wieder herunter:
+In `check(stmt)` ergänzen wir einen neuen Fall für `ClassDecl`. Für diesen AST-Knoten müssen wir prüfen, ob die Typen der Felder auflösbar sind und ob wir nicht versehentlich als Feldtyp die aktuelle Klasse benutzt haben (`checkField()`). Für die Methoden können wir einfach den bereits existierenden `check(FunDecl)` wiederverwenden. Zusätzlich brauchen wir später bei den Expressions die aktuelle Klasse, deshalb legen wir im Typechecker einen kleinen Stack an und pushen die aktuelle ClassDecl am Anfang auf den Stack und am Ende der Behandlung nehmen wir sie wieder herunter:
 
 ``` java
 protected Deque<ClassDecl> classStack = new ArrayDeque<>();
@@ -232,7 +236,7 @@ protected Deque<ClassDecl> classStack = new ArrayDeque<>();
     // TypeCheckerLclass, check(stmt)
     case ClassDecl cls -> {
         classStack.push(cls); // for ThisExpr
-        cls.fields().forEach(this::checkNonRecursiveField);
+        cls.fields().forEach(this::checkField);
         cls.methods().forEach(this::check);
         classStack.pop();
     }
@@ -256,17 +260,14 @@ record ResolvedClassType(String name, ClassDecl declaration) implements Type {}
 
 ``` java
 @Override
-protected Type check(Type syntaxType) {
-    if (syntaxType instanceof ResolvedClassType) return syntaxType;
-
-    if (syntaxType instanceof ClassType ct) {
+protected Type check(Type type) {
+    if (type instanceof ResolvedClassType) return type;
+    if (type instanceof ClassType ct) {
         Stmt decl = sema.typeDecls.get(ct).decl();
-        if (decl instanceof ClassDecl clsDecl)
-            return new ResolvedClassType(ct.name(), clsDecl);
-        throw new RuntimeException("unresolved class type");
+        if (decl instanceof ClassDecl clsDecl) return new ResolvedClassType(clsDecl);
+        throw new RuntimeException("unresolved class type: " + type);
     }
-
-    return super.check(syntaxType);
+    return super.check(type);
 }
 
 @Override
@@ -297,20 +298,19 @@ Die `MemberAccessExpr` ist dagegen interessanter:
 ``` java
     // TypeCheckerLclass, check(expr): MemberAccessExpr(Expr receiver, String memberName)
     case MemberAccessExpr mae -> {
-        ClassDecl staticClass = lookupClass(mae.receiver());
-        Stmt member = lookupMember(staticClass, mae.memberName());
+        ClassDecl startClass = lookupClass(mae.receiver());
+        Stmt member = lookupMember(startClass, mae.memberName());
         sema.memberDecls.put(mae, member);
 
         yield switch (member) {
             case VarDecl field -> check(field.type()); // obj.x & obj.x=42;
-            case FunDecl method -> checkMethodAccess(mae, method, staticClass); // obj.m()
+            case FunDecl method -> typeMethodAccess(mae, method, startClass); // obj.m()
             default -> throw new RuntimeException("(internal) unsupported member");
-        };
-    }
+    };
 ```
 
 ``` java
-protected Type checkMethodAccess(MemberAccessExpr mae, FunDecl method, ClassDecl staticClass) {
+protected Type typeMethodAccess(MemberAccessExpr mae, FunDecl method, ClassDecl startClass) {
     return funTypeFor(method);
 }
 ```
@@ -319,17 +319,18 @@ Wir haben drei verschiedene Stellen, wo uns eine `MemberAccessExpr` begegnen kan
 
 (a) lesend in einem Ausdruck,
 (b) schreibend als Ziel in einer Zuweisung, und
-(c) als Methodenaufruf. Zusätzlich ist der "Receiver" der `MemberAccessExpr` eine Expression, deren Typ sich zu einem Klassentyp auflösen lassen muss: `check(receiver)` liefert den `ResolvedClassType` mit der verpackten `ClassDecl`. Die ist oben im Beispiel in der Methode `lookupClass()` verpackt.
+(c) als Methodenaufruf. Zusätzlich ist der "Receiver" der `MemberAccessExpr` eine Expression, deren Typ sich zu einem Klassentyp auflösen lassen muss: `check(receiver)` liefert den `ResolvedClassType` mit der verpackten `ClassDecl`. Dies ist oben im Beispiel in der Methode `lookupClass()` verpackt.
 
 Dann müssen wir das Member mit dem angegebenen Namen in der Klasse suchen. Die `ClassDecl` hat eine `List<VarDecl>` mit Feldern und eine `List<FunDecl>` mit Methoden. Wir hatten bereits geprüft, dass keine Membernamen mehrfach vorkommen, d.h. wir können jetzt einfach nacheinander durch die Liste der Felder und dann durch die Liste der Methoden gehen und nach dem Namen suchen. Das ist in die Methode `lookupMember()` verpackt. Das Ergebnis ist der Deklarationsknoten im AST des gefundenen Members, also eine `VarDecl` bei einem Feld bzw. eine `FunDecl` bei einer Methode. Dieses Ergebnis legen wir im neuen Sidetable `memberDecls` ab, damit wir später diese Auflösung nicht erneut machen müssen.
 
 > [!TIP]
 >
-> Die drei Methoden `lookupClass()`, `lookupMember()` und `checkMethodAccess()` sind mit Blick auf die nächste Sprachstufe L-Inherit bereits als Hilfsmethoden ausgelagert. Damit ersparen wir uns später das Refactoring - wenn nämlich Vererbung im Spiel ist, ist die Auflösung der Klasse und der Member etwas komplexer als hier in L-Class. Wir können die beiden Methoden in L-Inherit dann einfach überschreiben und haben damit automatisch die neue Funktionalität und müssen den `case` nicht noch einmal wiederholen.
+> Die drei Methoden `lookupClass()`, `lookupMember()` und `typeMethodAccess()` sind mit Blick auf die nächste Sprachstufe L-Inherit bereits als Hilfsmethoden ausgelagert. Damit ersparen wir uns später das Refactoring - wenn nämlich Vererbung im Spiel ist, ist die Auflösung der Klasse und der Member etwas komplexer als hier in L-Class. Wir können die beiden Methoden in L-Inherit dann einfach überschreiben und haben damit automatisch die neue Funktionalität und müssen den `case` nicht noch einmal wiederholen.
 
 Unsere Member sind entweder ein Feld (`VarDecl`) oder eine Methode (`FunDecl`). Zum Fortsetzen der Typprüfung müssen wir bei einem Feld noch den Typ des Feldes prüfen und zurückgeben, d.h. bei einem `ClassType` prüfen wir, ob der Name tatsächlich zu einer Klasse gehört. Bei einer Methode müssen wir in L-Class die Typen der Methodenparameter sowie den Rückgabetyp prüfen und ein passendes `FunType` als Rückgabe erzeugen. Da eine Methode einfach eine Funktion ist, nutzen wir die bereits in L-Fun definierte Hilfsfunktion:
 
 ``` java
+// TypecheckerLfun
 protected FunType funTypeFor(FunDecl fn) {
     return new FunType(fn.params().stream()
                                   .map(VarDecl::type)
@@ -466,4 +467,4 @@ In Lispy haben wir glücklicherweise keine Zuweisungen. Aber falls es Zuweisunge
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> dda368b 2026-12-31 lecture: add l-class (runtime) (#495)<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> 0d7c273 2027-01-02 lclass: use new api (semantics)<br></sub></sup></p></blockquote>

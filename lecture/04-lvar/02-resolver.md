@@ -282,7 +282,7 @@ Jeder Block (`BlockStmt`) öffnet einen neuen lokalen Scope, wobei der bisherige
 ``` java
 public class NameResolverLvar {
     public Scope scope = new Scope();  // current scope (initially global)
-    public Map<Stmt, Scope> symbols = new IdentityHashMap<>();
+    public Map<Stmt, Scope> scopes = new IdentityHashMap<>();
     public Map<Expr, Resolution> decls = new IdentityHashMap<>();
 
     public void resolve(List<Stmt> stmts) {
@@ -308,9 +308,9 @@ Beim Auflösen von Namen berechnen wir jeweils, wo wir diesen Namen in Bezug zum
 >
 > Wir können aber im AST in unterschiedlichen Scopes Referenzen auf dieselbe Variable haben bzw. sogar mit demselben Namen auf unterschiedliche Variablen in unterschiedlichen Scopes verweisen (*shadowing*). D.h. wir haben deshalb unterschiedliche `VarExpr`-Objekte im AST, die aber über die automatische `equals()`- und `hashCode()`-Implementierung für die Record-Klassen bei gleichem Variablennamen in einer normalen `HashMap` als gleich betrachtet würden. Damit wir die konkreten `VarExpr`-Objekte in der Map unterscheiden können (wir wollen ja zu jeder konkreten Verwendung einer Variablen die entsprechend dort gültige Suchtiefe speichern), nutzen wir als Implementierung eine `IdentityHashMap`, die auf die Objekt-ID schaut.
 >
-> Analog gilt für `Map<Stmt, Scope> symbols`: Wir wollen wirklich pro konkretem AST-Knoten (Identität) den Scope speichern, nicht pro semantisch gleichem Statement (Wertgleichheit). Das dürfte bei Statements zwar i.d.R. zusammenfallen, sicherheitshalber nutzen wir hier aber auch eine `IdentityHashMap` ...
+> Analog gilt für `Map<Stmt, Scope> scopes`: Wir wollen wirklich pro konkretem AST-Knoten (Identität) den Scope speichern, nicht pro semantisch gleichem Statement (Wertgleichheit). Das dürfte bei Statements zwar i.d.R. zusammenfallen, sicherheitshalber nutzen wir hier aber auch eine `IdentityHashMap` ...
 
-Wir bauen bei der Traversierung des AST die Symboltabellenstruktur auf. Jeder lokale Scope kennt seinen Elternscope, d.h. die Verzeigerung geht im Baum von unten nach oben. Sobald wir einen lokalen Scope nach oben verlassen, würden wir deshalb nicht mehr auf diesen Scope zugreifen können. Das ist im Nameresolver nicht weiter relevant, aber wir werden später noch weitere Passes über den AST aufbauen, die den Zugriff auf den korrekten Scope bzw. die in einem Scope geltende Symboltabelle benötigen. Damit wir dann die Symboltabellenstruktur nicht erneut aufbauen müssen, speichern wir für jedes Statement einfach den Scope (bzw. die Symboltabelle), die zu dem Zeitpunkt des Besuchs dieses Statements galt. Dafür nutzen wir das Feld `Map<Stmt, Scope> symbols`.
+Wir bauen bei der Traversierung des AST die Symboltabellenstruktur auf. Jeder lokale Scope kennt seinen Elternscope, d.h. die Verzeigerung geht im Baum von unten nach oben. Sobald wir einen lokalen Scope nach oben verlassen, würden wir deshalb nicht mehr auf diesen Scope zugreifen können. Das ist im Nameresolver nicht weiter relevant, aber wir werden später noch weitere Passes über den AST aufbauen, die den Zugriff auf den korrekten Scope bzw. die in einem Scope geltende Symboltabelle benötigen. Damit wir dann die Symboltabellenstruktur nicht erneut aufbauen müssen, speichern wir für jedes Statement einfach den Scope (bzw. die Symboltabelle), die zu dem Zeitpunkt des Besuchs dieses Statements galt. Dafür nutzen wir das Feld `Map<Stmt, Scope> scopes`.
 
 > [!TIP]
 >
@@ -336,7 +336,7 @@ Stmt = VarDecl(String, Type, Expr?) | BlockStmt([Stmt]) | ...
 
 ``` java
 protected void resolve(Stmt stmt) {
-    symbols.put(stmt, scope);
+    scopes.put(stmt, scope);
 
     switch (stmt) {
         case VarDecl(var name, var type, var init) -> {
@@ -391,7 +391,7 @@ Entsprechend legen wir einen neuen Scope an und nutzen als Elternscope den aktue
 
 Wir haben damit alle in L-Var bekannten AST-Knoten vom Typ `Stmt` besucht (`ExprStmt` sei noch hinzugefügt). Wenn wir hier über einen anderen `Stmt`-Knoten laufen würden, wäre das ein Fehler - das wäre ein unbehandeltes Statement aus einer späteren Sprachstufe!
 
-Der Nameresolver baut die Scope-Strukturen und damit die Symboltabellen während der AST-Traversierung auf und wieder ab. Wir werden später in L-If einen Typechecker hinzufügen, der als zweiter Pass nach dem Nameresolver noch einmal über den AST läuft und die Typen prüft. Hier brauchen wir für jedes Statement erneut den Scope bzw. die Symboltabelle, die für dieses Statement relevant ist. Damit wir die Symboltabellen dann nicht erneut aufbauen müssen, speichern wir einfach diese Information am Anfang von `resolve(stmt)` im Feld `symbols`.
+Der Nameresolver baut die Scope-Strukturen und damit die Symboltabellen während der AST-Traversierung auf und wieder ab. Wir werden später in L-If einen Typechecker hinzufügen, der als zweiter Pass nach dem Nameresolver noch einmal über den AST läuft und die Typen prüft. Hier brauchen wir für jedes Statement erneut den Scope bzw. die Symboltabelle, die für dieses Statement relevant ist. Damit wir die Symboltabellen dann nicht erneut aufbauen müssen, speichern wir einfach diese Information am Anfang von `resolve(stmt)` im Feld `scopes`.
 
 ## Nameresolver - Traversierung für Expressions (Ausschnitt)
 
@@ -442,7 +442,7 @@ Wie bei `resolve(stmt)` haben wir damit alle in L-Var bekannten AST-Knoten vom T
 
 ## Implementierungsdetail: Sammeln der Daten in einer Sidetable
 
-Wir haben im `NameResolverLvar` einige auf `public` gestellte Felder gesehen: `Scope scope`, `Map<Stmt, Scope> symbols` und `Map<Expr, Resolution> decls`. Hier werden bei der Traversierung des AST im Nameresolver Daten gesammelt, die in späteren AST-Passes (Typechecker, Interpreter) relevant sind.
+Wir haben im `NameResolverLvar` einige auf `public` gestellte Felder gesehen: `Scope scope`, `Map<Stmt, Scope> scopes` und `Map<Expr, Resolution> decls`. Hier werden bei der Traversierung des AST im Nameresolver Daten gesammelt, die in späteren AST-Passes (Typechecker, Interpreter) relevant sind.
 
 Wir werden in späteren Sprachstufen noch weitere Daten sammeln, beispielsweise Typ-Informationen oder Informationen für die statische Namensauflösung.
 
@@ -455,7 +455,7 @@ Wir definieren als Sidetable hier die Klasse `SemaInfo`:
 ``` java
 public class SemaInfo {
     public Scope globalScope = new Scope();
-    public Map<Stmt, Scope> symbols = new IdentityHashMap<>();
+    public Map<Stmt, Scope> scopes = new IdentityHashMap<>();
     public Map<Expr, Resolution> decls = new IdentityHashMap<>();
 }
 ```
@@ -481,11 +481,11 @@ public class NameResolverLvar {
 }
 ```
 
-Wir behalten das lokale Feld `scope` - das ist der aktuelle Scope beim Traversieren, das hat nichts mit dem Sidetable zu tun. Die anderen beiden Felder `symbols` und `depth` wandern in den Sidetable, den wir als neues Feld `SemaInfo sema` festhalten.
+Wir behalten das lokale Feld `scope` - das ist der aktuelle Scope beim Traversieren, das hat nichts mit dem Sidetable zu tun. Die anderen beiden Felder `scopes` und `depth` wandern in den Sidetable, den wir als neues Feld `SemaInfo sema` festhalten.
 
 Entsprechend sind im obigen Code in den `resolve()`-Methoden noch zwei weitere Änderungen notwendig:
 
-1.  In `resolve(Stmt stmt)` würden wir dann entsprechend `sema.symbols.put(stmt, scope);` ausführen (statt wie oben `symbols.put(stmt, scope);`).
+1.  In `resolve(Stmt stmt)` würden wir dann entsprechend `sema.scopes.put(stmt, scope);` ausführen (statt wie oben `scopes.put(stmt, scope);`).
 2.  Zusätzlich müssten wir in `resolve(Expr expr)` noch `sema.decls.put(e, res);` (statt `decls.put(e, res);` in `case VarExpr e`) benutzen.
 
 ## Wrap-Up
@@ -641,4 +641,4 @@ Entsprechend sind im obigen Code in den `resolve()`-Methoden noch zwei weitere �
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 4615dfd 2026-12-01 unify spelling: use Typechecker everywhere<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> cdec7c5 2027-01-02 lecture: use better name for collection of scopes<br></sub></sup></p></blockquote>

@@ -41,7 +41,7 @@
 3.  **Nameresolver**:
     -   `Scope`: **statische** Sicht (Namen $\to$ Deklarationen = Symboltabelle)
     -   AST $\to$ `SemaInfo` (Sidetable), gefüllt mit:
-        -   `Map<Stmt, Scope> symbols`: Statement $\to$ Scope (Symboltabellen)
+        -   `Map<Stmt, Scope> scopes`: Statement $\to$ Scope (Symboltabellen)
         -   `Map<Expr, Resolution> decls`: `VarExpr` $\to$ Tiefeninformation
         -   `Scope globalScope`, `Env globalEnv`
     -   `resolve(expr)`, `resolve(stmt)` mit `switch`-Expressions und Pattern Matching
@@ -129,7 +129,7 @@ Das folgende Muster wird uns in L-If, L-Fun, L-Class usw. begleiten:
     -   AST + `SemaInfo` $\to$ Ausführung (`InterpreterLvar`)
 -   **Resolver** (`NameResolverLvar`):
     -   verwaltet Scopes (Symboltabellen) und prüft Namenssichtbarkeit
-    -   befüllt `SemaInfo.symbols` (Statements $\to$ `Scope`)
+    -   befüllt `SemaInfo.scopes` (Statements $\to$ `Scope`)
     -   berechnet `SemaInfo.decls` für alle `VarExpr` (lexikalische Tiefe)
 -   **Interpreter** (`InterpreterLvar`):
     -   führt Statements aus und evaluiert Expressions
@@ -226,4 +226,4 @@ Das folgende Muster wird uns in L-If, L-Fun, L-Class usw. begleiten:
 
 Unless otherwise noted, this work is licensed under CC BY-SA 4.0.
 
-<blockquote><p><sup><sub><strong>Last modified:</strong> 3b65a96 2026-12-03 markdown: improve code formatting<br></sub></sup></p></blockquote>
+<blockquote><p><sup><sub><strong>Last modified:</strong> cdec7c5 2027-01-02 lecture: use better name for collection of scopes<br></sub></sup></p></blockquote>
